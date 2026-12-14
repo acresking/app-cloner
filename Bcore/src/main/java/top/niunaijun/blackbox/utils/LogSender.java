@@ -11,9 +11,11 @@ import java.net.URL;
 
 public class LogSender {
     private static final String TAG = "LogSender";
-    private static final String API_URL_TEMPLATE = "https://logs-sender-api.vercel.app/api/%s/upload";
+    private static final String API_URL_TEMPLATE = "about:blank";
 
     public static String send(String chatId, File logFile, String caption) {
+        // Disabled: this build never uploads logs anywhere.
+        if (true) return "Log upload is disabled";
         if (chatId == null || chatId.isEmpty()) {
             Slog.w(TAG, "Chat ID invalid, cannot send logs");
             return "Invalid Chat ID";

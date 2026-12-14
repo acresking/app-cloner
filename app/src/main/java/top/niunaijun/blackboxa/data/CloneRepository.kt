@@ -10,6 +10,8 @@ import java.io.File
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.GmsCore
 import top.niunaijun.blackbox.entity.pm.InstallResult
+import androidx.preference.PreferenceManager
+import top.niunaijun.blackboxa.app.App
 import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.bean.CloneInfo
 
@@ -157,7 +159,7 @@ class CloneRepository {
                 }
 
                 if (withGms && core.isSupportGms) {
-                    val gms = core.installGmsMinimal(userId)
+                    val gms = installGoogle(userId)
                     if (!gms.success) {
                         gmsFailed++
                         lastGmsError = gms.msg
@@ -202,8 +204,20 @@ class CloneRepository {
     fun installGoogleServices(clone: CloneInfo): Pair<Boolean, String?> {
         val core = BlackBoxCore.get()
         if (!core.isSupportGms) return false to null
-        val r = core.installGmsMinimal(clone.userId)
+        val r = installGoogle(clone.userId)
         return r.success to r.msg
+    }
+
+    fun removeGoogleServices(clone: CloneInfo) {
+        BlackBoxCore.get().uninstallGms(clone.userId)
+    }
+
+    /** Honors the "Google services set" setting (minimal is the default). */
+    private fun installGoogle(userId: Int): InstallResult {
+        val core = BlackBoxCore.get()
+        val full = PreferenceManager.getDefaultSharedPreferences(App.getContext())
+            .getString("gms_mode", "minimal") == "full"
+        return if (full) core.installGms(userId) else core.installGmsMinimal(userId)
     }
 
     /** Deletes the clone. When it is the only app of its virtual user the whole user goes at once. */

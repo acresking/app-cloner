@@ -70,4 +70,30 @@
         <item quantity="one">עותק %d</item>
         <item quantity="other">%d עותקים</item>
     </plurals>
+
+    <string name="please_wait">רק רגע…</string>
+    <string name="cat_google">שירותי Google</string>
+    <string name="cat_privacy">פרטיות</string>
+    <string name="cat_advanced">מתקדם</string>
+    <string name="cat_help">עזרה</string>
+    <string name="default_gms_title">התקן שירותי Google בעותקים חדשים</string>
+    <string name="default_gms_summary">ברירת המחדל בחלון היצירה. כבה אם שירותי Google גורמים לעותק לקרוס.</string>
+    <string name="gms_mode_title">סט שירותי Google</string>
+    <string name="diagnostics_summary">צפייה או שיתוף של יומן הקריסות האחרון. שום דבר לא נשלח אוטומטית.</string>
+    <string name="remove_google_services">הסר שירותי Google</string>
+    <string name="gms_removed">שירותי Google הוסרו</string>
+    <string name="crash_banner">אפליקציה משוכפלת קרסה</string>
+    <string name="crash_share">שתף דוח</string>
+    <string name="other">אחר</string>
+    <string name="gms_manager">ניהול שירותי Google</string>
+    <string name="jump_gms">מעבר לניהול שירותי Google לכל משתמש</string>
+    <string name="no_gms">אין שירותי Google בטלפון.</string>
+    <string name="hide_root">הסתר Root</string>
+    <string name="daemon_enable">שירות רקע</string>
+    <string name="use_vpn_network">נתב תעבורה דרך VPN</string>
+    <string name="use_vpn_network_summary">מעביר את התעבורה של האפליקציות המשוכפלות דרך VPN (עשוי לשפר גישה לרשת)</string>
+    <string name="disable_flag_secure">אפשר צילומי מסך</string>
+    <string name="disable_flag_secure_summary">מאפשר צילום מסך והקלטת מסך באפליקציות</string>
+    <string name="restart_module">הפעל מחדש את האפליקציה כדי להחיל את השינוי</string>
+    <string name="shortcut_name">שם הקיצור</string>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="gms_mode_entries">
+        <item>מינימלי (מומלץ)</item>
+        <item>מלא (כל אפליקציות Google)</item>
+    </string-array>
+    <string-array name="gms_mode_values">
+        <item>minimal</item>
+        <item>full</item>
+    </string-array>
+</resources>

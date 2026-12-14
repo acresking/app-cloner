@@ -37,6 +37,7 @@ public abstract class ClientConfiguration {
 
     
     public String getLogSenderChatId() {
-        return "-1003719573856";
+        // Uploading logs to a third-party server is disabled in this build.
+        return null;
     }
 }

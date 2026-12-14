@@ -1,7 +1,5 @@
 package top.niunaijun.blackboxa.view.main
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -21,9 +19,6 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -32,7 +27,10 @@ import com.afollestad.materialdialogs.customview.customView
 import com.afollestad.materialdialogs.customview.getCustomView
 import com.afollestad.materialdialogs.input.input
 import com.afollestad.materialdialogs.list.listItems
+import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
@@ -42,13 +40,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackboxa.R
-import top.niunaijun.blackboxa.bean.AppInfo
 import top.niunaijun.blackboxa.bean.CloneInfo
 import top.niunaijun.blackboxa.bean.HomeItem
 import top.niunaijun.blackboxa.data.CloneRepository
 import top.niunaijun.blackboxa.databinding.ActivityMainBinding
 import top.niunaijun.blackboxa.util.Diagnostics
-import top.niunaijun.blackboxa.util.ShortcutUtil
+import top.niunaijun.blackboxa.util.DiagnosticsDialog
+import top.niunaijun.blackboxa.util.ShortcutHelper
+import top.niunaijun.blackboxa.util.rounded
 import top.niunaijun.blackboxa.util.inflate
 import top.niunaijun.blackboxa.util.toast
 import top.niunaijun.blackboxa.view.base.BaseActivity
@@ -69,6 +68,7 @@ class MainActivity : BaseActivity() {
     private var showAll = false
     private var busy = false
     private var refreshJob: Job? = null
+    private var loadedOnce = false
 
     companion object {
         private const val TAG = "MainActivity"
@@ -108,6 +108,11 @@ class MainActivity : BaseActivity() {
         viewBinding.recyclerView.layoutManager = GridLayoutManager(this, columns)
         viewBinding.recyclerView.adapter = adapter
         viewBinding.fab.setOnClickListener { pickApp() }
+        viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 6) viewBinding.fab.shrink() else if (dy < -6) viewBinding.fab.extend()
+            }
+        })
 
         backCallback = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = goUp()
@@ -157,9 +162,13 @@ class MainActivity : BaseActivity() {
     private fun refresh() {
         refreshJob?.cancel()
         refreshJob = lifecycleScope.launch {
+            if (!loadedOnce) viewBinding.loadingView.visibility = View.VISIBLE
             val clones = withContext(Dispatchers.IO) { repo.load() }
             allClones = clones
+            loadedOnce = true
+            viewBinding.loadingView.visibility = View.GONE
             render()
+            checkForCrash()
         }
     }
 
@@ -186,7 +195,7 @@ class MainActivity : BaseActivity() {
             }
         }
         adapter.submitList(items)
-        viewBinding.emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        viewBinding.emptyView.visibility = if (items.isEmpty() && loadedOnce) View.VISIBLE else View.GONE
         viewBinding.toolbarLayout.toolbar.title = title
         val nested = showAll || currentFolder != null
         supportActionBar?.setDisplayHomeAsUpEnabled(nested)
@@ -210,13 +219,29 @@ class MainActivity : BaseActivity() {
         viewBinding.fab.isEnabled = !value
     }
 
+    // ------------------------------------------------------------------ crash report banner
+
+    /** If a cloned app crashed since last time, offer to share the report (never uploaded automatically). */
+    private fun checkForCrash() {
+        lifecycleScope.launch {
+            val report = withContext(Dispatchers.IO) { Diagnostics.lastCrash() } ?: return@launch
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+            if (prefs.getString("last_crash_seen", null) == report.key) return@launch
+            prefs.edit().putString("last_crash_seen", report.key).apply()
+            Snackbar.make(viewBinding.root, R.string.crash_banner, Snackbar.LENGTH_INDEFINITE)
+                .setAnchorView(viewBinding.fab)
+                .setAction(R.string.crash_share) { DiagnosticsDialog.share(this@MainActivity, report.text) }
+                .show()
+        }
+    }
+
     // ------------------------------------------------------------------ progress dialog
 
     private class Progress(val dialog: MaterialDialog, val cancelled: AtomicBoolean)
 
     private fun showProgress(): Progress {
         val cancelled = AtomicBoolean(false)
-        val dialog = MaterialDialog(this).show {
+        val dialog = MaterialDialog(this).rounded().show {
             customView(R.layout.dialog_progress)
             cancelable(false)
             cancelOnTouchOutside(false)
@@ -256,7 +281,7 @@ class MainActivity : BaseActivity() {
         val (name, icon) = describeSource(source, known)
         val gmsSupported = try { BlackBoxCore.get().isSupportGms } catch (e: Throwable) { false }
 
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             customView(R.layout.dialog_clone, scrollable = true)
             val v = getCustomView()
             val countView = v.findViewById<EditText>(R.id.count)
@@ -314,6 +339,9 @@ class MainActivity : BaseActivity() {
                 )
             }
 
+            val defaultGms = PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+                .getBoolean("default_gms", true)
+            gmsSwitch.isChecked = defaultGms
             if (!gmsSupported) {
                 gmsSwitch.isChecked = false
                 gmsSwitch.isEnabled = false
@@ -361,13 +389,13 @@ class MainActivity : BaseActivity() {
             when {
                 result.created == 0 && result.cancelled -> {}
                 result.created == 0 ->
-                    MaterialDialog(this@MainActivity).show {
+                    MaterialDialog(this@MainActivity).rounded().show {
                         title(R.string.clone_failed_title)
                         message(text = result.lastError ?: getString(R.string.unknown_error))
                         positiveButton(R.string.done)
                     }
                 result.gmsFailed > 0 ->
-                    MaterialDialog(this@MainActivity).show {
+                    MaterialDialog(this@MainActivity).rounded().show {
                         title(R.string.gms_partial_title)
                         message(
                             text = getString(
@@ -402,12 +430,14 @@ class MainActivity : BaseActivity() {
         PopupMenu(this, anchor).also { menu ->
             menu.inflate(R.menu.clone_menu)
             menu.menu.findItem(R.id.clone_gms).isVisible = clone.gmsInstalled == false
+            menu.menu.findItem(R.id.clone_gms_remove).isVisible = clone.gmsInstalled == true
             menu.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.clone_rename -> renameClone(clone)
                     R.id.clone_move -> moveToFolder(clone)
                     R.id.clone_duplicate -> showCloneDialog(repo.sourceFor(clone), clone)
                     R.id.clone_gms -> installGms(clone)
+                    R.id.clone_gms_remove -> removeGms(clone)
                     R.id.clone_shortcut -> createShortcut(clone)
                     R.id.clone_stop -> {
                         repo.stop(clone)
@@ -423,7 +453,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun renameClone(clone: CloneInfo) {
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             title(R.string.rename)
             input(hintRes = R.string.rename_hint, prefill = clone.displayName) { _, text ->
                 repo.rename(clone, text.toString())
@@ -440,7 +470,7 @@ class MainActivity : BaseActivity() {
         options.add(getString(R.string.no_folder))
         options.add(getString(R.string.new_folder))
         options.addAll(folders)
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             title(R.string.move_to_folder)
             listItems(items = options) { _, index, _ ->
                 when (index) {
@@ -454,7 +484,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun askFolderName(prefill: String?, onName: (String) -> Unit) {
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             title(if (prefill == null) R.string.new_folder else R.string.rename_folder)
             input(hintRes = R.string.folder_name_hint, prefill = prefill ?: "") { _, text ->
                 val name = text.toString().trim()
@@ -478,15 +508,20 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun createShortcut(clone: CloneInfo) {
-        val icon = clone.icon ?: getDrawable(R.mipmap.ic_launcher)
-        ShortcutUtil.createShortcut(
-            this, clone.userId, AppInfo(clone.displayName, icon, clone.packageName, clone.sourceDir, false)
-        )
+    private fun removeGms(clone: CloneInfo) {
+        setBusy(true)
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { try { repo.removeGoogleServices(clone) } catch (e: Exception) { Log.e(TAG, "removeGms: ${e.message}") } }
+            setBusy(false)
+            refresh()
+            toast(R.string.gms_removed)
+        }
     }
 
+    private fun createShortcut(clone: CloneInfo) = ShortcutHelper.pinClone(this, clone)
+
     private fun confirmClear(clone: CloneInfo) {
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             title(R.string.app_clear)
             message(text = getString(R.string.app_clear_hint, clone.displayName))
             positiveButton(R.string.done) {
@@ -498,7 +533,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun confirmDelete(clone: CloneInfo) {
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             title(R.string.delete_clone)
             message(text = getString(R.string.delete_clone_hint, clone.displayName))
             positiveButton(R.string.done) { deleteClones(listOf(clone)) }
@@ -545,7 +580,7 @@ class MainActivity : BaseActivity() {
                     }
                     R.id.folder_delete_all -> {
                         val inside = allClones.filter { it.folder == folder }
-                        MaterialDialog(this).show {
+                        MaterialDialog(this).rounded().show {
                             title(R.string.delete_folder_all)
                             message(text = getString(R.string.delete_folder_all_hint, folder, inside.size))
                             positiveButton(R.string.done) {
@@ -567,23 +602,11 @@ class MainActivity : BaseActivity() {
      * the chosen folder (or the list of all clones) directly inside this app.
      */
     private fun pinView(folder: String?, all: Boolean) {
-        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
-            toast(R.string.shortcut_unsupported)
-            return
-        }
         val label = folder ?: getString(R.string.all_clones)
-        val intent = Intent(this, MainActivity::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .putExtra(EXTRA_FOLDER, folder ?: "")
-            .putExtra(EXTRA_ALL, all)
-        val info = ShortcutInfoCompat.Builder(this, "view_${folder ?: if (all) "all" else "root"}")
-            .setShortLabel(label)
-            .setLongLabel(label)
-            .setIntent(intent)
-            .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
-            .build()
-        ShortcutManagerCompat.requestPinShortcut(this, info, null)
-        toast(R.string.folder_shortcut_added)
+        ShortcutHelper.pinView(this, "view_${folder ?: if (all) "all" else "root"}", label) {
+            putExtra(EXTRA_FOLDER, folder ?: "")
+            putExtra(EXTRA_ALL, all)
+        }
     }
 
     // ------------------------------------------------------------------ menu
@@ -600,7 +623,7 @@ class MainActivity : BaseActivity() {
             R.id.main_delete_all -> {
                 val list = allClones
                 if (list.isEmpty()) return true
-                MaterialDialog(this).show {
+                MaterialDialog(this).rounded().show {
                     title(R.string.delete_all_clones)
                     message(text = getString(R.string.delete_all_hint, list.size))
                     positiveButton(R.string.done) { deleteClones(list) }
@@ -608,34 +631,13 @@ class MainActivity : BaseActivity() {
                 }
             }
             R.id.main_gms -> startActivity(Intent(this, GmsManagerActivity::class.java))
-            R.id.main_diag -> showDiagnostics()
+            R.id.main_diag -> DiagnosticsDialog.show(this)
             R.id.main_setting -> SettingActivity.start(this)
             R.id.fake_location ->
                 startActivity(Intent(this, FakeManagerActivity::class.java).putExtra("userID", 0))
             android.R.id.home -> goUp()
         }
         return true
-    }
-
-    private fun showDiagnostics() {
-        setBusy(true)
-        lifecycleScope.launch {
-            val text = withContext(Dispatchers.IO) { Diagnostics.collect() }
-            setBusy(false)
-            MaterialDialog(this@MainActivity).show {
-                title(R.string.diagnostics_title)
-                message(text = text)
-                positiveButton(R.string.share) {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                    startActivity(Intent.createChooser(send, getString(R.string.share)))
-                }
-                negativeButton(R.string.copy) {
-                    val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("diagnostics", text))
-                    toast(R.string.copied)
-                }
-            }
-        }
     }
 
     // ------------------------------------------------------------------ permissions
@@ -669,7 +671,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showStoragePermissionDialog() {
-        MaterialDialog(this).show {
+        MaterialDialog(this).rounded().show {
             title(text = "Storage permission")
             message(
                 text = "Cloned apps need “All files access” to run correctly. " +

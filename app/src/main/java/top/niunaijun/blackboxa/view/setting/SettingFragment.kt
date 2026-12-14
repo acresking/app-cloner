@@ -6,6 +6,7 @@ import androidx.preference.PreferenceFragmentCompat
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.AppManager
+import top.niunaijun.blackboxa.util.DiagnosticsDialog
 import top.niunaijun.blackboxa.util.toast
 import top.niunaijun.blackboxa.view.gms.GmsManagerActivity
 
@@ -44,7 +45,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             disableFlagSecurePreference
         }
 
-        initSendLogs()
+        initDiagnostics()
     }
 
     private fun initGms() {
@@ -59,6 +60,13 @@ class SettingFragment : PreferenceFragmentCompat() {
         } else {
             gmsManagerPreference.summary = getString(R.string.no_gms)
             gmsManagerPreference.isEnabled = false
+        }
+    }
+
+    private fun initDiagnostics() {
+        findPreference<Preference>("diagnostics")?.setOnPreferenceClickListener {
+            DiagnosticsDialog.show(requireActivity() as androidx.appcompat.app.AppCompatActivity)
+            true
         }
     }
 
@@ -84,28 +92,6 @@ class SettingFragment : PreferenceFragmentCompat() {
 
             toast(R.string.restart_module)
             return@setOnPreferenceChangeListener true
-        }
-    }
-    private fun initSendLogs() {
-        val sendLogsPreference: Preference? = findPreference("send_logs")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            it.isEnabled = false
-            BlackBoxCore.get()
-                    .sendLogs(
-                            "Manual Log Upload from Settings",
-                            true,
-                            object : BlackBoxCore.LogSendListener {
-                                override fun onSuccess() {
-                                    activity?.runOnUiThread { sendLogsPreference.isEnabled = true }
-                                }
-
-                                override fun onFailure(error: String?) {
-                                    activity?.runOnUiThread { sendLogsPreference.isEnabled = true }
-                                }
-                            }
-                    )
-            toast("Sending logs... (Check notifications for status)")
-            true
         }
     }
 }

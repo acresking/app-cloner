@@ -128,4 +128,18 @@
         <item quantity="one">%d clone</item>
         <item quantity="other">%d clones</item>
     </plurals>
+
+    <string name="please_wait">Please wait…</string>
+    <string name="cat_google">Google services</string>
+    <string name="cat_privacy">Privacy</string>
+    <string name="cat_advanced">Advanced</string>
+    <string name="cat_help">Help</string>
+    <string name="default_gms_title">Install Google services in new clones</string>
+    <string name="default_gms_summary">Default for the “Create” dialog. Turn off if Google services make a clone crash.</string>
+    <string name="gms_mode_title">Google services set</string>
+    <string name="diagnostics_summary">View or share the latest crash log. Nothing is ever uploaded automatically.</string>
+    <string name="remove_google_services">Remove Google services</string>
+    <string name="gms_removed">Google services removed</string>
+    <string name="crash_banner">A cloned app crashed</string>
+    <string name="crash_share">Share report</string>
 </resources>

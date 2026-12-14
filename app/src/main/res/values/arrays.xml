@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="gms_mode_entries">
+        <item>Minimal (recommended)</item>
+        <item>Full (all Google apps)</item>
+    </string-array>
+    <string-array name="gms_mode_values">
+        <item>minimal</item>
+        <item>full</item>
+    </string-array>
+</resources>
