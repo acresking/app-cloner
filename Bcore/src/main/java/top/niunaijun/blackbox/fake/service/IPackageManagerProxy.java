@@ -126,6 +126,14 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         }
     }
 
+    /** Google packages a clone without its own Google copy reads straight from the phone. */
+    static boolean isPhoneGoogle(String pkg) {
+        return "com.android.vending".equals(pkg)
+                || "com.google.android.gms".equals(pkg)
+                || "com.google.android.gsf".equals(pkg)
+                || "com.google.android.gsf.login".equals(pkg);
+    }
+
     @ProxyMethod("getPackageInfo")
     public static class GetPackageInfo extends MethodHook {
         @Override
@@ -150,7 +158,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 }
                 return packageInfo;
             }
-            if ("com.android.vending".equals(packageName)) {
+            if (isPhoneGoogle(packageName)) {
                 // Use the phone's real Play Store (with its real signatures) so the apps' Google
                 // signature check passes; a made-up PackageInfo has no signatures and fails it.
                 try {
@@ -160,7 +168,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                     }
                 } catch (Throwable ignored) {
                 }
-                return createFakeGooglePlayServicesPackageInfo();
+                return "com.android.vending".equals(packageName)
+                        ? createFakeGooglePlayServicesPackageInfo() : null;
             }
             if (AppSystemEnv.isOpenPackage(packageName)) {
                 return method.invoke(who, args);
@@ -296,7 +305,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             if (applicationInfo != null) {
                 return applicationInfo;
             }
-            if (AppSystemEnv.isOpenPackage(packageName)) {
+            if (isPhoneGoogle(packageName) || AppSystemEnv.isOpenPackage(packageName)) {
                 return method.invoke(who, args);
             }
             return null;
