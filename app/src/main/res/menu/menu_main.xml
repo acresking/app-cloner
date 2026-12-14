@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item android:id="@+id/main_all" android:title="@string/all_clones" app:showAsAction="never" />
+    <item android:id="@+id/main_pin" android:title="@string/pin_current_view" app:showAsAction="never" />
+    <item android:id="@+id/main_delete_all" android:title="@string/delete_all_clones" app:showAsAction="never" />
+    <item android:id="@+id/main_gms" android:title="@string/google_services" app:showAsAction="never" />
+    <item android:id="@+id/main_diag" android:title="@string/diagnostics" app:showAsAction="never" />
+    <item android:id="@+id/fake_location" android:title="@string/fake_location" app:showAsAction="never" />
+    <item android:id="@+id/main_setting" android:title="@string/setting" app:showAsAction="never" />
+</menu>
