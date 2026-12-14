@@ -71,10 +71,8 @@ public class GmsCore {
                 continue;
             }
             // Fast path: already registered by another clone -> only add this user.
-            InstallResult fast = blackBoxCore.installExistingPackageAsUser(packageName, userId);
-            if (fast != null && fast.success) {
-                continue;
-            }
+            // (Not used for Google packages: sharing the registered copy made the Play Store crash on
+            // some devices, so they are installed the original, fully isolated way.)
             try {
                 BlackBoxCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
             } catch (PackageManager.NameNotFoundException e) {

@@ -594,7 +594,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             for (int i = args.length - 1; i > intentIndex; i--) {
                 if (args[i] instanceof Integer && method.getParameterTypes()[i] == int.class) {
                     int id = (Integer) args[i];
-                    if (id < 0 || id != android.os.Process.myUid() / 100000) {
+                    if (id < 0) {
                         args[i] = android.os.Process.myUid() / 100000;
                     }
                     break;

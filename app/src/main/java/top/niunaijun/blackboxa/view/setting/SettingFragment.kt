@@ -62,11 +62,11 @@ class SettingFragment : PreferenceFragmentCompat() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         fun label(value: String?) =
             getString(if (value == "full") R.string.gms_mode_full else R.string.gms_mode_minimal)
-        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_mode", "minimal"))) }
+        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_mode", "full"))) }
         render()
         modePref.setOnPreferenceClickListener {
             val options = listOf(getString(R.string.gms_mode_minimal), getString(R.string.gms_mode_full))
-            val current = if (prefs.getString("gms_mode", "minimal") == "full") 1 else 0
+            val current = if (prefs.getString("gms_mode", "full") == "full") 1 else 0
             MaterialDialog(requireContext()).rounded().show {
                 title(R.string.gms_mode_title)
                 listItemsSingleChoice(items = options, initialSelection = current) { _, index, _ ->

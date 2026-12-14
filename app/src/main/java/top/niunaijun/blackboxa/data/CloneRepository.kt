@@ -212,11 +212,11 @@ class CloneRepository {
         BlackBoxCore.get().uninstallGms(clone.userId)
     }
 
-    /** Honors the "Google services set" setting (minimal is the default). */
+    /** Honors the "Google services set" setting (full is the default). */
     private fun installGoogle(userId: Int): InstallResult {
         val core = BlackBoxCore.get()
         val full = PreferenceManager.getDefaultSharedPreferences(App.getContext())
-            .getString("gms_mode", "minimal") == "full"
+            .getString("gms_mode", "full") == "full"
         return if (full) core.installGms(userId) else core.installGmsMinimal(userId)
     }
 
