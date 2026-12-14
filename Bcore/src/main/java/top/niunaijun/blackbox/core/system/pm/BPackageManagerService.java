@@ -366,6 +366,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         synchronized (mPackages) {
             ArrayList<PackageInfo> list;
             list = new ArrayList<>(mPackages.size());
+            int total = 0;
             for (BPackageSettings ps : mPackages.values()) {
 
 
@@ -374,11 +375,35 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
 
 
                 PackageInfo pi = getPackageInfo(ps.pkg.packageName, flags, userId);
-                if (pi != null) {
-                    list.add(pi);
+                if (pi == null) continue;
+                // The whole list travels in ONE binder reply (~1 MB limit). Google Play services alone
+                // is several MB with all its components, which killed the caller; drop the component
+                // lists of oversized entries (apps listing packages never need them).
+                int size = parcelSize(pi);
+                if (size > 150 * 1024 || total + size > 600 * 1024) {
+                    PackageInfo slim = getPackageInfo(ps.pkg.packageName, flags & ~STRIP_FLAGS, userId);
+                    if (slim != null) {
+                        pi = slim;
+                        size = parcelSize(pi);
+                    }
                 }
+                total += size;
+                list.add(pi);
             }
             return new ArrayList<>(list);
+        }
+    }
+
+    /** GET_ACTIVITIES | RECEIVERS | SERVICES | PROVIDERS | INSTRUMENTATION | PERMISSIONS. */
+    private static final int STRIP_FLAGS = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x1000;
+
+    private static int parcelSize(PackageInfo pi) {
+        android.os.Parcel parcel = android.os.Parcel.obtain();
+        try {
+            pi.writeToParcel(parcel, 0);
+            return parcel.dataSize();
+        } finally {
+            parcel.recycle();
         }
     }
 
