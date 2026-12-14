@@ -152,6 +152,7 @@ class CloneRepository {
                 val pkg = res.packageName ?: knownPkg
                 if (pkg != null) {
                     knownPkg = pkg
+                    if (created == 1) rememberCloned(pkg)
                     if (!folder.isNullOrBlank()) {
                         prefs.edit().putString(folderKey(userId, pkg), folder.trim()).apply()
                         addFolder(folder)
@@ -212,16 +213,20 @@ class CloneRepository {
         BlackBoxCore.get().uninstallGms(clone.userId)
     }
 
-    /** Honors the "Google services set" setting (full is the default). */
-    private fun installGoogle(userId: Int): InstallResult {
-        val core = BlackBoxCore.get()
-        return when (PreferenceManager.getDefaultSharedPreferences(App.getContext())
-            .getString("gms_set", "microg")) {
-            "microg" -> installMicroG(userId)
-            "full" -> core.installGms(userId)
-            "minimal" -> core.installGmsMinimal(userId)
-            else -> core.installGmsNoStore(userId)
-        }
+    /** Every clone gets microG as its Google services (the only set that works with license checks). */
+    private fun installGoogle(userId: Int): InstallResult = installMicroG(userId)
+
+    // ------------------------------------------------------------ clone history
+
+    /** Package names of apps that were cloned before, most recent first. */
+    fun cloneHistory(): List<String> =
+        (prefs.getString(HISTORY_KEY, "") ?: "").split(',').filter { it.isNotBlank() }
+
+    private fun rememberCloned(pkg: String) {
+        val list = cloneHistory().toMutableList()
+        list.remove(pkg)
+        list.add(0, pkg)
+        prefs.edit().putString(HISTORY_KEY, list.take(30).joinToString(",")).apply()
     }
 
     /** microG (downloaded once from its official GitHub release) as the clone's Google services. */
@@ -333,6 +338,7 @@ class CloneRepository {
 
     companion object {
         private const val TAG = "CloneRepository"
+        private const val HISTORY_KEY = "clone_history"
         private const val KEY_FOLDERS = "CloneFolders"
     }
 }

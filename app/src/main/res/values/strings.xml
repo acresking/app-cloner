@@ -153,7 +153,7 @@
     <string name="gms_mode_minimal">Minimal (recommended)</string>
     <string name="gms_mode_nostore">No Play Store: the phone Play Store is used (best for apps with Play license checks)</string>
     <string name="gms_mode_full">Full (all Google apps)</string>
-    <string name="all_letters">All</string>
+    <string name="cloned_before">Cloned before</string>
     <string name="open_play_in_clone">Sign in to Google in this clone</string>
     <string name="play_not_in_clone">Google Play is not installed in this clone. Set the Google mode to "Minimal" or "Full" and install Google services again.</string>
     <string name="install_apk_in_clone">Install APK into this clone (e.g. microG)</string>

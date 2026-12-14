@@ -15,50 +15,88 @@
                 android:id="@+id/toolbar_layout"
                 layout="@layout/view_toolbar"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:layout_height="wrap_content" />
 
         <com.ferfalk.simplesearchview.SimpleSearchView
                 android:id="@+id/searchView"
                 app:type="card"
-
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@color/primary" />
 
     </FrameLayout>
 
-
-    <HorizontalScrollView
+    <!-- Apps that were cloned before -->
+    <LinearLayout
+            android:id="@+id/recentSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/surface"
-            android:scrollbars="none">
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:visibility="gone">
 
-        <com.google.android.material.chip.ChipGroup
-                android:id="@+id/letterGroup"
+        <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingStart="12dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="4dp"
-                app:chipSpacingHorizontal="6dp"
-                app:selectionRequired="false"
-                app:singleLine="true"
-                app:singleSelection="true" />
-    </HorizontalScrollView>
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/cloned_before"
+                android:textColor="@color/primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-    <com.github.nukc.stateview.StateView
-            android:id="@+id/stateView"
+        <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recentList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp" />
+
+        <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline" />
+    </LinearLayout>
+
+    <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
 
-    <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        <com.github.nukc.stateview.StateView
+                android:id="@+id/stateView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
+        <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingEnd="22dp" />
+
+        <top.niunaijun.blackboxa.view.list.LetterIndexView
+                android:id="@+id/letterIndex"
+                android:layout_width="24dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp" />
+
+        <TextView
+                android:id="@+id/letterBubble"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_gravity="end"
+                android:layout_marginEnd="44dp"
+                android:background="@drawable/bg_letter_bubble"
+                android:elevation="6dp"
+                android:gravity="center"
+                android:textColor="@color/white"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
+    </FrameLayout>
 
 </LinearLayout>

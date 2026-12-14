@@ -14,11 +14,6 @@
                 app:title="@string/default_gms_title" />
 
         <Preference
-                android:key="gms_set"
-                app:iconSpaceReserved="false"
-                app:title="@string/gms_mode_title" />
-
-        <Preference
                 android:key="gms_manager"
                 app:iconSpaceReserved="false"
                 app:summary="@string/jump_gms"

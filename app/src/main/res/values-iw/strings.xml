@@ -107,7 +107,7 @@
     <string name="gms_mode_minimal">מינימלי (מומלץ)</string>
     <string name="gms_mode_nostore">בלי Play Store: משתמש ב-Play Store של הטלפון (מומלץ לאפליקציות עם בדיקת רישוי)</string>
     <string name="gms_mode_full">מלא (כל אפליקציות Google)</string>
-    <string name="all_letters">הכל</string>
+    <string name="cloned_before">שוכפלו בעבר</string>
     <string name="open_play_in_clone">התחברות לחשבון Google בשכפול</string>
     <string name="play_not_in_clone">Google Play לא מותקן בשכפול הזה. בחר מצב Google "מינימלי" או "מלא" והתקן שוב את שירותי Google.</string>
     <string name="install_apk_in_clone">התקן APK בתוך השכפול (למשל microG)</string>
