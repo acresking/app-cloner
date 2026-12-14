@@ -10,6 +10,11 @@
     </item>
 
     <item
+            android:id="@+id/list_multi"
+            android:title="@string/multi_select"
+            app:showAsAction="never" />
+
+    <item
             android:id="@+id/list_search"
             android:title="@string/filter"
             android:icon="@drawable/ic_search"

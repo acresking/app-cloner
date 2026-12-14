@@ -159,4 +159,25 @@
     <string name="install_apk_in_clone">Install APK into this clone (e.g. microG)</string>
     <string name="apk_installed_in_clone">Installed in the clone: %1$s</string>
     <string name="gms_mode_microg">microG (recommended): Google sign-in and Play licensing, downloaded automatically</string>
+    <string name="multi_select">Select multiple</string>
+    <string name="pick_apps_title">Pick apps</string>
+    <string name="clone_selected">Clone %d apps</string>
+    <string name="multi_apps_title">%1$d apps: %2$s</string>
+    <string name="search_results">Search results</string>
+    <string name="search_hint">Search folders and clones</string>
+    <string name="sort_title">Sort</string>
+    <string name="sort_created">Creation order (default)</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_name">Name A–Z</string>
+    <string name="sort_name_desc">Name Z–A</string>
+    <string name="sort_app">By app (folders by size)</string>
+    <string name="clone_multiple">Clone several apps at once</string>
+    <string name="folder_add_apps">Add new apps to folder</string>
+    <string name="folder_add_existing">Move existing clones here</string>
+    <string name="duplicate_folder">Duplicate whole folder</string>
+    <string name="duplicate_folder_hint">New folders get a fresh copy of each of the %2$d apps in \"%1$s\" (without their data). How many copies of the folder?</string>
+    <string name="how_many_folder_copies">Number of copies</string>
+    <string name="add_existing_to">Move to \"%s\"</string>
+    <string name="nothing_to_add">No clones to move</string>
+    <string name="folder_empty">The folder is empty</string>
 </resources>

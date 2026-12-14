@@ -2,6 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <item android:id="@+id/main_search" android:title="@string/search_hint" android:icon="@drawable/ic_search_24"
+            app:actionViewClass="androidx.appcompat.widget.SearchView"
+            app:showAsAction="always|collapseActionView" />
+    <item android:id="@+id/main_sort" android:title="@string/sort_title" android:icon="@drawable/ic_sort"
+            app:showAsAction="ifRoom" />
+    <item android:id="@+id/main_multi" android:title="@string/clone_multiple" app:showAsAction="never" />
     <item android:id="@+id/main_all" android:title="@string/all_clones" app:showAsAction="never" />
     <item android:id="@+id/main_pin" android:title="@string/pin_current_view" app:showAsAction="never" />
     <item android:id="@+id/main_delete_all" android:title="@string/delete_all_clones" app:showAsAction="never" />

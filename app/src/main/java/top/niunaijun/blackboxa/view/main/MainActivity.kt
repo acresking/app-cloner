@@ -27,6 +27,9 @@ import com.afollestad.materialdialogs.customview.customView
 import com.afollestad.materialdialogs.customview.getCustomView
 import com.afollestad.materialdialogs.input.input
 import com.afollestad.materialdialogs.list.listItems
+import com.afollestad.materialdialogs.list.listItemsMultiChoice
+import com.afollestad.materialdialogs.list.listItemsSingleChoice
+import androidx.appcompat.widget.SearchView
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
@@ -69,6 +72,8 @@ class MainActivity : BaseActivity() {
     private var busy = false
     private var refreshJob: Job? = null
     private var loadedOnce = false
+    /** Text typed in the home-screen search (folders and clones). */
+    private var query = ""
 
     companion object {
         private const val TAG = "MainActivity"
@@ -108,6 +113,7 @@ class MainActivity : BaseActivity() {
         viewBinding.recyclerView.layoutManager = GridLayoutManager(this, columns)
         viewBinding.recyclerView.adapter = adapter
         viewBinding.fab.setOnClickListener { pickApp() }
+        viewBinding.fab.setOnLongClickListener { pickApp(multi = true); true }
         viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
                 if (dy > 6) viewBinding.fab.shrink() else if (dy < -6) viewBinding.fab.extend()
@@ -176,30 +182,85 @@ class MainActivity : BaseActivity() {
     private fun render() {
         val items = ArrayList<HomeItem>()
         val title: String
+        val q = query.trim()
+        fun folderItem(name: String): HomeItem.Folder {
+            val inside = allClones.filter { it.folder == name }
+            return HomeItem.Folder(name, inside.size, inside.take(4).map { it.icon })
+        }
         when {
+            q.isNotEmpty() -> {
+                // Search everywhere: matching folders first, then every matching clone.
+                title = getString(R.string.search_results)
+                val scope = if (currentFolder != null) allClones.filter { it.folder == currentFolder } else allClones
+                if (currentFolder == null) {
+                    sortFolders(repo.folders(allClones).filter { it.contains(q, true) })
+                        .forEach { items.add(folderItem(it)) }
+                }
+                sortClones(scope.filter {
+                    it.displayName.contains(q, true) || it.appLabel.contains(q, true) ||
+                        it.packageName.contains(q, true) || (it.folder?.contains(q, true) ?: false)
+                }).forEach { items.add(HomeItem.Clone(it)) }
+            }
             showAll -> {
                 title = getString(R.string.all_clones)
-                allClones.forEach { items.add(HomeItem.Clone(it)) }
+                sortClones(allClones).forEach { items.add(HomeItem.Clone(it)) }
             }
             currentFolder != null -> {
                 title = currentFolder!!
-                allClones.filter { it.folder == currentFolder }.forEach { items.add(HomeItem.Clone(it)) }
+                sortClones(allClones.filter { it.folder == currentFolder }).forEach { items.add(HomeItem.Clone(it)) }
             }
             else -> {
                 title = getString(R.string.app_name)
-                for (name in repo.folders(allClones)) {
-                    val inside = allClones.filter { it.folder == name }
-                    items.add(HomeItem.Folder(name, inside.size, inside.take(4).map { it.icon }))
-                }
-                allClones.filter { it.folder == null }.forEach { items.add(HomeItem.Clone(it)) }
+                sortFolders(repo.folders(allClones)).forEach { items.add(folderItem(it)) }
+                sortClones(allClones.filter { it.folder == null }).forEach { items.add(HomeItem.Clone(it)) }
             }
         }
         adapter.submitList(items)
-        viewBinding.emptyView.visibility = if (items.isEmpty() && loadedOnce) View.VISIBLE else View.GONE
+        viewBinding.emptyView.visibility = if (items.isEmpty() && loadedOnce && q.isEmpty()) View.VISIBLE else View.GONE
         viewBinding.toolbarLayout.toolbar.title = title
         val nested = showAll || currentFolder != null
         supportActionBar?.setDisplayHomeAsUpEnabled(nested)
         backCallback.isEnabled = nested
+    }
+
+    // ------------------------------------------------------------------ sorting
+
+    private val sortModes = listOf("created", "newest", "name", "name_desc", "app")
+
+    private fun sortMode() =
+        PreferenceManager.getDefaultSharedPreferences(this).getString("home_sort", "created") ?: "created"
+
+    private fun sortClones(list: List<CloneInfo>): List<CloneInfo> = when (sortMode()) {
+        "newest" -> list.sortedWith(compareByDescending<CloneInfo> { it.createdAt }.thenByDescending { it.userId })
+        "name" -> list.sortedBy { it.displayName.lowercase() }
+        "name_desc" -> list.sortedByDescending { it.displayName.lowercase() }
+        "app" -> list.sortedWith(compareBy<CloneInfo> { it.appLabel.lowercase() }.thenBy { it.ordinal })
+        else -> list
+    }
+
+    private fun sortFolders(list: List<String>): List<String> = when (sortMode()) {
+        "name_desc" -> list.sortedByDescending { it.lowercase() }
+        "newest" -> list.sortedByDescending { f -> allClones.filter { it.folder == f }.maxOfOrNull { it.createdAt } ?: 0L }
+        "app" -> list.sortedByDescending { f -> allClones.count { it.folder == f } }
+        else -> list.sortedBy { it.lowercase() }
+    }
+
+    private fun chooseSort() {
+        val labels = listOf(
+            R.string.sort_created, R.string.sort_newest, R.string.sort_name,
+            R.string.sort_name_desc, R.string.sort_app
+        ).map { getString(it) }
+        MaterialDialog(this).rounded().show {
+            title(R.string.sort_title)
+            listItemsSingleChoice(
+                items = labels, initialSelection = sortModes.indexOf(sortMode()).coerceAtLeast(0)
+            ) { _, index, _ ->
+                PreferenceManager.getDefaultSharedPreferences(this@MainActivity).edit()
+                    .putString("home_sort", sortModes[index]).apply()
+                render()
+            }
+            positiveButton(R.string.done)
+        }
     }
 
     private fun goUp() {
@@ -262,19 +323,103 @@ class MainActivity : BaseActivity() {
 
     // ------------------------------------------------------------------ adding clones
 
-    private fun pickApp() {
+    private fun pickApp(multi: Boolean = false) {
         if (busy) return
         val intent = Intent(this, ListActivity::class.java)
         intent.putExtra("userID", -1) // -1: do not mark anything as "already installed"
+        intent.putExtra(ListActivity.EXTRA_MULTI, multi)
         apkPathResult.launch(intent)
     }
 
     private val apkPathResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
-                it.data?.getStringExtra("source")?.let { source -> showCloneDialog(source, null) }
+                val many = it.data?.getStringArrayListExtra(ListActivity.EXTRA_SOURCES)
+                if (!many.isNullOrEmpty()) showMultiCloneDialog(many)
+                else it.data?.getStringExtra("source")?.let { source -> showCloneDialog(source, null) }
             }
         }
+
+    /** Several different apps were picked: clone each of them (N times) into one folder. */
+    private fun showMultiCloneDialog(sources: List<String>) {
+        val described = sources.map { describeSource(it, null) }
+        val gmsSupported = try { BlackBoxCore.get().isSupportGms } catch (e: Throwable) { false }
+        MaterialDialog(this).rounded().show {
+            customView(R.layout.dialog_clone, scrollable = true)
+            val v = getCustomView()
+            val countView = v.findViewById<EditText>(R.id.count)
+            val folderInput = v.findViewById<EditText>(R.id.folderInput)
+            val gmsSwitch = v.findViewById<SwitchMaterial>(R.id.gmsSwitch)
+            val gmsHint = v.findViewById<TextView>(R.id.gmsHint)
+            v.findViewById<TextView>(R.id.dlgName).text = getString(
+                R.string.multi_apps_title, sources.size, described.joinToString(", ") { it.first }
+            )
+            val iconView = v.findViewById<ImageView>(R.id.dlgIcon)
+            described.firstOrNull()?.second?.let { iconView.setImageBitmap(it) }
+                ?: iconView.setImageResource(R.mipmap.ic_launcher)
+            folderInput.setText(currentFolder ?: "")
+
+            fun count() = (countView.text.toString().toIntOrNull() ?: 1).coerceIn(1, MAX_CLONES_AT_ONCE)
+            v.findViewById<View>(R.id.btnMinus).setOnClickListener {
+                countView.setText((count() - 1).coerceAtLeast(1).toString())
+            }
+            v.findViewById<View>(R.id.btnPlus).setOnClickListener {
+                countView.setText((count() + 1).coerceAtMost(MAX_CLONES_AT_ONCE).toString())
+            }
+            val quickRow = v.findViewById<LinearLayout>(R.id.quickRow)
+            for (n in listOf(1, 2, 3, 5, 10, 25)) {
+                val chip = MaterialButton(
+                    this@MainActivity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+                )
+                chip.text = n.toString()
+                chip.minWidth = 0
+                chip.minimumWidth = 0
+                chip.setOnClickListener { countView.setText(n.toString()) }
+                quickRow.addView(
+                    chip,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).also { it.marginEnd = 8 }
+                )
+            }
+            gmsSwitch.isChecked = PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+                .getBoolean("default_gms", true)
+            if (!gmsSupported) {
+                gmsSwitch.isChecked = false
+                gmsSwitch.isEnabled = false
+                gmsHint.setText(R.string.gms_missing_on_phone)
+            }
+            positiveButton(R.string.create) {
+                val folder = folderInput.text.toString().trim().takeIf { it.isNotEmpty() }
+                val gms = gmsSwitch.isChecked && gmsSupported
+                val jobs = ArrayList<CloneRepository.BatchJob>()
+                repeat(count()) { sources.forEach { src -> jobs.add(CloneRepository.BatchJob(src, folder, gms)) } }
+                runBatch(jobs)
+            }
+            negativeButton(R.string.cancel)
+        }
+    }
+
+    /** Creates a list of clones of different apps with one stoppable progress dialog. */
+    private fun runBatch(jobs: List<CloneRepository.BatchJob>) {
+        if (jobs.isEmpty()) return
+        setBusy(true)
+        val progress = showProgress()
+        progress.update(getString(R.string.creating_clone, 1, jobs.size), 0, jobs.size)
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                repo.createBatch(jobs, { progress.cancelled.get() }) { current, total ->
+                    runOnUiThread {
+                        progress.update(getString(R.string.creating_clone, current, total), current - 1, total)
+                    }
+                }
+            }
+            progress.dialog.dismiss()
+            setBusy(false)
+            refresh()
+            showCreateResult(result)
+        }
+    }
 
     /** Ask how many clones to create (and where to file them), then create them. */
     private fun showCloneDialog(source: String, known: CloneInfo?) {
@@ -385,7 +530,11 @@ class MainActivity : BaseActivity() {
             progress.dialog.dismiss()
             setBusy(false)
             refresh()
+            showCreateResult(result)
+        }
+    }
 
+    private fun showCreateResult(result: CloneRepository.CreateResult) {
             when {
                 result.created == 0 && result.cancelled -> {}
                 result.created == 0 ->
@@ -409,7 +558,6 @@ class MainActivity : BaseActivity() {
                 result.cancelled -> toast(getString(R.string.stopped_after, result.created))
                 else -> toast(getString(R.string.clones_created, result.created))
             }
-        }
     }
 
     // ------------------------------------------------------------------ per-clone actions
@@ -608,6 +756,9 @@ class MainActivity : BaseActivity() {
                         refresh()
                     }
                     R.id.folder_pin -> pinView(folder, false)
+                    R.id.folder_add_apps -> { openFolder(folder); pickApp(multi = true) }
+                    R.id.folder_add_existing -> addExistingToFolder(folder)
+                    R.id.folder_duplicate -> duplicateFolder(folder)
                     R.id.folder_delete_keep -> {
                         repo.deleteFolder(folder, allClones)
                         refresh()
@@ -631,6 +782,57 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Move clones that already exist (any app) into [folder]. */
+    private fun addExistingToFolder(folder: String) {
+        val candidates = sortClones(allClones.filter { it.folder != folder })
+        if (candidates.isEmpty()) { toast(R.string.nothing_to_add); return }
+        val labels = candidates.map { c -> c.displayName + (c.folder?.let { "  ·  $it" } ?: "") }
+        MaterialDialog(this).rounded().show {
+            title(text = getString(R.string.add_existing_to, folder))
+            listItemsMultiChoice(items = labels) { _, indices, _ ->
+                indices.forEach { repo.setFolder(candidates[it], folder) }
+                refresh()
+            }
+            positiveButton(R.string.done)
+            negativeButton(R.string.cancel)
+        }
+    }
+
+    /**
+     * Makes new folders with a fresh clone of every app in [folder] (same apps, same count,
+     * Google services where the original had them). New clones start with empty data.
+     */
+    private fun duplicateFolder(folder: String) {
+        val inside = allClones.filter { it.folder == folder }
+        if (inside.isEmpty()) { toast(R.string.folder_empty); return }
+        MaterialDialog(this).rounded().show {
+            title(R.string.duplicate_folder)
+            message(text = getString(R.string.duplicate_folder_hint, folder, inside.size))
+            input(
+                hintRes = R.string.how_many_folder_copies, prefill = "1",
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER, maxLength = 3
+            ) { _, text ->
+                val copies = (text.toString().toIntOrNull() ?: 1).coerceIn(1, 100)
+                lifecycleScope.launch {
+                    val jobs = withContext(Dispatchers.IO) {
+                        val sources = inside.map { repo.sourceFor(it) to (it.gmsInstalled == true) }
+                        val taken = HashSet<String>()
+                        val list = ArrayList<CloneRepository.BatchJob>()
+                        repeat(copies) {
+                            val name = repo.freeFolderName(folder, allClones, taken)
+                            taken.add(name)
+                            sources.forEach { (src, gms) -> list.add(CloneRepository.BatchJob(src, name, gms)) }
+                        }
+                        list
+                    }
+                    runBatch(jobs)
+                }
+            }
+            positiveButton(R.string.create)
+            negativeButton(R.string.cancel)
+        }
+    }
+
     /**
      * Android does not let an app create a real launcher folder, so this pins a shortcut that opens
      * the chosen folder (or the list of all clones) directly inside this app.
@@ -648,12 +850,27 @@ class MainActivity : BaseActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
+        val searchItem = menu?.findItem(R.id.main_search)
+        (searchItem?.actionView as? SearchView)?.apply {
+            queryHint = getString(R.string.search_hint)
+            maxWidth = Int.MAX_VALUE
+            setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(q: String?) = true
+                override fun onQueryTextChange(q: String?): Boolean {
+                    this@MainActivity.query = q ?: ""
+                    render()
+                    return true
+                }
+            })
+        }
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.main_all -> { currentFolder = null; showAll = true; render() }
+            R.id.main_sort -> chooseSort()
+            R.id.main_multi -> pickApp(multi = true)
             R.id.main_pin -> pinView(currentFolder, showAll || currentFolder == null)
             R.id.main_delete_all -> {
                 val list = allClones

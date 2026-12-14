@@ -18,5 +18,7 @@ data class CloneInfo(
     /** null = this phone has no Google services to copy, true/false = installed in this clone */
     val gmsInstalled: Boolean?,
     /** Folder this clone is filed in, null = top level */
-    val folder: String? = null
+    val folder: String? = null,
+    /** When this clone was created (ms), 0 = unknown (made by an older version) */
+    val createdAt: Long = 0
 )

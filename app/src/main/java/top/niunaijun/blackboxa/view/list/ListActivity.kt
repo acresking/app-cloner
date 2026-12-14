@@ -19,12 +19,12 @@ import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import java.text.Normalizer
 import java.util.Locale
-import cbfg.rvadapter.RVAdapter
 import com.ferfalk.simplesearchview.SimpleSearchView
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.bean.InstalledAppBean
 import top.niunaijun.blackboxa.data.CloneRepository
 import top.niunaijun.blackboxa.databinding.ActivityListBinding
+import top.niunaijun.blackboxa.databinding.ItemPackageBinding
 import top.niunaijun.blackboxa.databinding.ItemRecentAppBinding
 import top.niunaijun.blackboxa.util.InjectionUtil
 import top.niunaijun.blackboxa.util.inflate
@@ -34,7 +34,11 @@ class ListActivity : BaseActivity() {
 
     private val viewBinding: ActivityListBinding by inflate()
 
-    private lateinit var mAdapter: RVAdapter<InstalledAppBean>
+    private val mAdapter = AppsAdapter()
+
+    /** Multi-select: pick several different apps and clone them all in one go. */
+    private var multi = false
+    private val selected = LinkedHashSet<String>()
 
     private lateinit var viewModel: ListViewModel
 
@@ -57,13 +61,11 @@ class ListActivity : BaseActivity() {
 
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.installed_app, true)
 
-        mAdapter =
-                RVAdapter<InstalledAppBean>(this, ListAdapter())
-                        .bind(viewBinding.recyclerView)
-                        .setItemClickListener { _, item, _ -> finishWithResult(item.packageName) }
-
         layoutManager = LinearLayoutManager(this)
         viewBinding.recyclerView.layoutManager = layoutManager
+        viewBinding.recyclerView.adapter = mAdapter
+        viewBinding.multiFab.setOnClickListener { finishWithSelection() }
+        if (intent.getBooleanExtra(EXTRA_MULTI, false)) setMulti(true)
         viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
                 val pos = layoutManager.findFirstVisibleItemPosition()
@@ -173,7 +175,7 @@ class ListActivity : BaseActivity() {
             val item = items[position]
             holder.b.icon.setImageDrawable(item.icon)
             holder.b.name.text = item.name
-            holder.b.root.setOnClickListener { finishWithResult(item.packageName) }
+            holder.b.root.setOnClickListener { onAppTapped(item) }
         }
     }
 
@@ -205,7 +207,7 @@ class ListActivity : BaseActivity() {
                         .get(ListViewModel::class.java)
         val userID = intent.getIntExtra("userID", 0)
         viewModel.getInstallAppList(userID)
-        viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
+        if (!multi) viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
 
         viewModel.loadingLiveData.observe(this) {
             if (it) {
@@ -240,7 +242,7 @@ class ListActivity : BaseActivity() {
             query.isEmpty() || it.name.contains(query, true) ||
                     it.packageName.contains(query, true)
         }
-        mAdapter.setItems(shown)
+        mAdapter.notifyDataSetChanged()
         buildLetterIndex()
         updateRecentVisibility()
     }
@@ -261,6 +263,73 @@ class ListActivity : BaseActivity() {
         return if (mapped.isLetter()) mapped.toString() else "#"
     }
 
+    // ------------------------------------------------------------- main list
+
+    private fun onAppTapped(item: InstalledAppBean) {
+        if (!multi) { finishWithResult(item.packageName); return }
+        if (!selected.remove(item.packageName)) selected.add(item.packageName)
+        mAdapter.notifyDataSetChanged()
+        updateMultiFab()
+    }
+
+    private fun setMulti(on: Boolean) {
+        multi = on
+        if (!on) selected.clear()
+        mAdapter.notifyDataSetChanged()
+        updateMultiFab()
+        viewBinding.toolbarLayout.toolbar.title =
+                getString(if (on) R.string.pick_apps_title else R.string.installed_app)
+    }
+
+    private fun updateMultiFab() {
+        val fab = viewBinding.multiFab
+        if (multi && selected.isNotEmpty()) {
+            fab.text = getString(R.string.clone_selected, selected.size)
+            if (fab.visibility != View.VISIBLE) {
+                fab.visibility = View.VISIBLE
+                fab.translationY = dp(80f)
+                fab.animate().translationY(0f).setDuration(220).start()
+            }
+        } else {
+            fab.visibility = View.GONE
+        }
+    }
+
+    private fun finishWithSelection() {
+        if (selected.isEmpty()) return
+        if (selected.size == 1) { finishWithResult(selected.first()); return }
+        intent.putStringArrayListExtra(EXTRA_SOURCES, ArrayList(selected))
+        setResult(Activity.RESULT_OK, intent)
+        finish()
+    }
+
+    private inner class AppsAdapter : RecyclerView.Adapter<AppsAdapter.VH>() {
+        inner class VH(val b: ItemPackageBinding) : RecyclerView.ViewHolder(b.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                VH(ItemPackageBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+        override fun getItemCount() = shown.size
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = shown[position]
+            val b = holder.b
+            b.icon.setImageDrawable(item.icon)
+            b.name.text = item.name
+            b.packageName.text = item.packageName
+            b.cornerLabel.visibility = if (item.isInstall) View.VISIBLE else View.GONE
+            b.check.visibility = if (multi) View.VISIBLE else View.GONE
+            b.check.setImageResource(
+                    if (item.packageName in selected) R.drawable.ic_check_circle else R.drawable.ic_circle_outline)
+            b.root.setOnClickListener { onAppTapped(item) }
+            b.root.setOnLongClickListener {
+                if (!multi) setMulti(true)
+                onAppTapped(item)
+                true
+            }
+        }
+    }
+
     private val openDocumentedResult =
             registerForActivityResult(ActivityResultContracts.GetContent()) {
                 it?.run { finishWithResult(it.toString()) }
@@ -277,13 +346,17 @@ class ListActivity : BaseActivity() {
     override fun onBackPressed() {
         if (viewBinding.searchView.isSearchOpen) {
             viewBinding.searchView.closeSearch()
+        } else if (multi && !intent.getBooleanExtra(EXTRA_MULTI, false)) {
+            setMulti(false)
         } else {
             super.onBackPressed()
         }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.list_choose) {
+        if (item.itemId == R.id.list_multi) {
+            setMulti(!multi)
+        } else if (item.itemId == R.id.list_choose) {
             openDocumentedResult.launch("application/vnd.android.package-archive")
         }
         return true
@@ -306,6 +379,11 @@ class ListActivity : BaseActivity() {
     }
 
     companion object {
+        /** Start already in multi-select mode. */
+        const val EXTRA_MULTI = "multi"
+        /** Result: several package names (multi-select). A single pick comes back as "source". */
+        const val EXTRA_SOURCES = "sources"
+
         fun start(context: Context) {
             val intent = Intent(context, ListActivity::class.java)
             context.startActivity(intent)

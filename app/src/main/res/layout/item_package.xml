@@ -56,4 +56,13 @@
 
 
 
+    <ImageView
+            android:id="@+id/check"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_circle_outline"
+            android:visibility="gone" />
+
 </LinearLayout>

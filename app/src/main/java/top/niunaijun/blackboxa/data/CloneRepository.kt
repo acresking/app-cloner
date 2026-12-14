@@ -37,6 +37,7 @@ class CloneRepository {
 
     private fun nameKey(userId: Int, pkg: String) = "CloneName_${userId}_$pkg"
     private fun folderKey(userId: Int, pkg: String) = "CloneFolder_${userId}_$pkg"
+    private fun timeKey(userId: Int, pkg: String) = "CloneTime_${userId}_$pkg"
 
     // ---------------------------------------------------------------- listing
 
@@ -77,7 +78,8 @@ class CloneRepository {
                 val folder = prefs.getString(folderKey(user.id, pkg), null)?.takeIf { it.isNotBlank() }
 
                 result.add(
-                    CloneInfo(user.id, pkg, label, display, ordinal, icon, info.sourceDir ?: "", gms, folder)
+                    CloneInfo(user.id, pkg, label, display, ordinal, icon, info.sourceDir ?: "", gms, folder,
+                        prefs.getLong(timeKey(user.id, pkg), 0L))
                 )
             }
         }
@@ -153,6 +155,7 @@ class CloneRepository {
                 if (pkg != null) {
                     knownPkg = pkg
                     if (created == 1) rememberCloned(pkg)
+                    prefs.edit().putLong(timeKey(userId, pkg), System.currentTimeMillis()).apply()
                     if (!folder.isNullOrBlank()) {
                         prefs.edit().putString(folderKey(userId, pkg), folder.trim()).apply()
                         addFolder(folder)
@@ -174,6 +177,41 @@ class CloneRepository {
             }
         }
         return CreateResult(created, failed, gmsFailed, lastError, lastGmsError, wasCancelled)
+    }
+
+    /** One app to clone in a batch: where it comes from, which folder it goes to, with Google or not. */
+    class BatchJob(val source: String, val folder: String?, val withGms: Boolean)
+
+    /**
+     * Clones several different apps in one go (one clone per job), e.g. a whole folder or a
+     * multi-selection from the app list. [onProgress] gets (current, total).
+     */
+    fun createBatch(
+        jobs: List<BatchJob>,
+        cancelled: () -> Boolean,
+        onProgress: (current: Int, total: Int) -> Unit
+    ): CreateResult {
+        var created = 0; var failed = 0; var gmsFailed = 0
+        var lastError: String? = null; var lastGmsError: String? = null
+        var wasCancelled = false
+        for ((i, job) in jobs.withIndex()) {
+            if (cancelled()) { wasCancelled = true; break }
+            onProgress(i + 1, jobs.size)
+            val r = createClones(job.source, 1, job.withGms, job.folder, { false }) { }
+            created += r.created; failed += r.failed; gmsFailed += r.gmsFailed
+            r.lastError?.let { lastError = it }
+            r.lastGmsError?.let { lastGmsError = it }
+        }
+        return CreateResult(created, failed, gmsFailed, lastError, lastGmsError, wasCancelled)
+    }
+
+    /** A folder name that is not used yet: "Work 2", "Work 3", ... */
+    fun freeFolderName(base: String, clones: List<CloneInfo>, taken: Set<String> = emptySet()): String {
+        val used = folders(clones).toHashSet() + taken
+        val stem = base.replace(Regex("\\s+\\d+$"), "")
+        var n = 2
+        while ("$stem $n" in used) n++
+        return "$stem $n"
     }
 
     private fun userApps(userId: Int) =
@@ -257,6 +295,7 @@ class CloneRepository {
         prefs.edit()
             .remove(nameKey(clone.userId, clone.packageName))
             .remove(folderKey(clone.userId, clone.packageName))
+            .remove(timeKey(clone.userId, clone.packageName))
             .apply()
     }
 
