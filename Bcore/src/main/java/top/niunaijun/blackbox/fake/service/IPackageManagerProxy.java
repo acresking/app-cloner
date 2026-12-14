@@ -134,10 +134,6 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             int flags = MethodParameterUtils.toInt(args[1]);
             
             
-            if ("com.android.vending".equals(packageName)) {
-                return createFakeGooglePlayServicesPackageInfo();
-            }
-            
             PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, flags, BlackBoxCore.getUserId());
             if (packageInfo != null) {
                 
@@ -153,6 +149,18 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                     }
                 }
                 return packageInfo;
+            }
+            if ("com.android.vending".equals(packageName)) {
+                // Use the phone's real Play Store (with its real signatures) so the apps' Google
+                // signature check passes; a made-up PackageInfo has no signatures and fails it.
+                try {
+                    Object real = method.invoke(who, args);
+                    if (real != null) {
+                        return real;
+                    }
+                } catch (Throwable ignored) {
+                }
+                return createFakeGooglePlayServicesPackageInfo();
             }
             if (AppSystemEnv.isOpenPackage(packageName)) {
                 return method.invoke(who, args);
