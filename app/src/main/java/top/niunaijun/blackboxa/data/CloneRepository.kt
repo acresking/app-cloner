@@ -216,7 +216,7 @@ class CloneRepository {
     private fun installGoogle(userId: Int): InstallResult {
         val core = BlackBoxCore.get()
         return when (PreferenceManager.getDefaultSharedPreferences(App.getContext())
-            .getString("gms_set", "nostore")) {
+            .getString("gms_set", "minimal")) {
             "full" -> core.installGms(userId)
             "minimal" -> core.installGmsMinimal(userId)
             else -> core.installGmsNoStore(userId)

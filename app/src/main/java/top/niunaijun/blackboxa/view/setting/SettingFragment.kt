@@ -66,11 +66,11 @@ class SettingFragment : PreferenceFragmentCompat() {
             "minimal" -> R.string.gms_mode_minimal
             else -> R.string.gms_mode_nostore
         })
-        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_set", "nostore"))) }
+        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_set", "minimal"))) }
         render()
         modePref.setOnPreferenceClickListener {
             val options = values.map { label(it) }
-            val current = values.indexOf(prefs.getString("gms_set", "nostore")).coerceAtLeast(0)
+            val current = values.indexOf(prefs.getString("gms_set", "minimal")).coerceAtLeast(0)
             MaterialDialog(requireContext()).rounded().show {
                 title(R.string.gms_mode_title)
                 listItemsSingleChoice(items = options, initialSelection = current) { _, index, _ ->

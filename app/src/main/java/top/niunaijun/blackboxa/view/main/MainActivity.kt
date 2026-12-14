@@ -431,6 +431,7 @@ class MainActivity : BaseActivity() {
             menu.inflate(R.menu.clone_menu)
             menu.menu.findItem(R.id.clone_gms).isVisible = clone.gmsInstalled == false
             menu.menu.findItem(R.id.clone_gms_remove).isVisible = clone.gmsInstalled == true
+            menu.menu.findItem(R.id.clone_play).isVisible = clone.gmsInstalled == true
             menu.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.clone_rename -> renameClone(clone)
@@ -438,6 +439,13 @@ class MainActivity : BaseActivity() {
                     R.id.clone_duplicate -> showCloneDialog(repo.sourceFor(clone), clone)
                     R.id.clone_gms -> installGms(clone)
                     R.id.clone_gms_remove -> removeGms(clone)
+                    R.id.clone_play -> {
+                        val ok = try {
+                            BlackBoxCore.get().isInstalled("com.android.vending", clone.userId) &&
+                                    BlackBoxCore.get().launchApk("com.android.vending", clone.userId)
+                        } catch (e: Exception) { false }
+                        if (!ok) toast(R.string.play_not_in_clone)
+                    }
                     R.id.clone_shortcut -> createShortcut(clone)
                     R.id.clone_stop -> {
                         repo.stop(clone)

@@ -5,6 +5,7 @@
     <item android:id="@+id/clone_duplicate" android:title="@string/clone_again" />
     <item android:id="@+id/clone_gms" android:title="@string/install_google_services" />
     <item android:id="@+id/clone_gms_remove" android:title="@string/remove_google_services" />
+    <item android:id="@+id/clone_play" android:title="@string/open_play_in_clone" />
     <item android:id="@+id/clone_shortcut" android:title="@string/app_shortcut" />
     <item android:id="@+id/clone_stop" android:title="@string/app_stop" />
     <item android:id="@+id/clone_clear" android:title="@string/app_clear" />
