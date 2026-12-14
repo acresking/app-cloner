@@ -6,10 +6,13 @@ import android.content.Intent;
 import android.os.IBinder;
 import android.os.RemoteException;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
 import black.android.app.BRIServiceConnectionO;
+import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 
@@ -59,5 +62,45 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
         } else {
             mConn.connected(name, service);
         }
+    }
+
+    /**
+     * Newer Android versions call connected(name, service, IBinderSession, dead). Without this
+     * overload the framework hits an AbstractMethodError and the process (e.g. Google Play
+     * services) crashes a few seconds after start.
+     */
+    public void connected(ComponentName name, IBinder service, android.app.IBinderSession session, boolean dead)
+            throws RemoteException {
+        Method target = findConnectedWithSession(mConn.getClass());
+        if (target != null) {
+            try {
+                target.setAccessible(true);
+                target.invoke(mConn, mComponentName, service, session, dead);
+                return;
+            } catch (InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof RemoteException) throw (RemoteException) cause;
+                Slog.w("ServiceConnectionDelegate", "connected() failed: " + cause);
+                return;
+            } catch (Throwable t) {
+                Slog.w("ServiceConnectionDelegate", "connected() reflection failed: " + t);
+            }
+        }
+        try {
+            connected(name, service, dead);
+        } catch (Throwable t) {
+            Slog.w("ServiceConnectionDelegate", "connected() fallback failed: " + t);
+        }
+    }
+
+    private static Method findConnectedWithSession(Class<?> type) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if ("connected".equals(m.getName()) && m.getParameterTypes().length == 4) {
+                    return m;
+                }
+            }
+        }
+        return null;
     }
 }

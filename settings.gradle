@@ -27,4 +27,5 @@ include ':app'
 include(":black-reflection")
 include(":compiler")
 include ':Bcore'
+include ':stubs'
 include ':vendor:rvadapter', ':vendor:freereflection', ':vendor:cornerlabelview', ':vendor:simplesearchview'

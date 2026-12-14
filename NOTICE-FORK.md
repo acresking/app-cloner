@@ -11,3 +11,8 @@ and keep their own licenses.
 
 Build: `./gradlew assembleDebug` (JDK 17+, Android SDK 35, NDK 29.0.13846066).
 Never commit your signing keystore.
+
+Fix: `ServiceConnectionDelegate` now implements the 4-argument
+`IServiceConnection.connected(..., IBinderSession, boolean)` used by newer Android versions
+(it caused an `AbstractMethodError` that crashed Google Play services inside a clone).
+The `stubs/` module only provides the compile-time type and is never packaged.
