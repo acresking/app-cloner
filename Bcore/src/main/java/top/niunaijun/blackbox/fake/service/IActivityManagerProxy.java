@@ -589,6 +589,17 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                     args[i] = null;
                 }
             }
+            // Apps (GMS) broadcast as USER_ALL / other users; the host has no permission for that.
+            // Always send as the host's own user.
+            for (int i = args.length - 1; i > intentIndex; i--) {
+                if (args[i] instanceof Integer && method.getParameterTypes()[i] == int.class) {
+                    int id = (Integer) args[i];
+                    if (id < 0 || id != android.os.Process.myUid() / 100000) {
+                        args[i] = android.os.Process.myUid() / 100000;
+                    }
+                    break;
+                }
+            }
             return method.invoke(who, args);
         }
 

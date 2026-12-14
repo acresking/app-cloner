@@ -96,4 +96,15 @@
     <string name="disable_flag_secure_summary">מאפשר צילום מסך והקלטת מסך באפליקציות</string>
     <string name="restart_module">הפעל מחדש את האפליקציה כדי להחיל את השינוי</string>
     <string name="shortcut_name">שם הקיצור</string>
+
+    <string name="gms_screen_info">הפעל או כבה שירותי Google לכל עותק בנפרד. אם עותק קורס, כבה אותם רק בו.</string>
+    <string name="gms_install_all">התקן בכולם</string>
+    <string name="gms_remove_all">הסר מכולם</string>
+    <string name="nothing_to_do">אין מה לשנות</string>
+    <string name="gms_installing_progress">מתקין שירותי Google %1$d מתוך %2$d…</string>
+    <string name="gms_removing_progress">מסיר שירותי Google %1$d מתוך %2$d…</string>
+    <string name="gms_mode_current">נוכחי: %s</string>
+    <string name="gms_mode_minimal">מינימלי (מומלץ)</string>
+    <string name="gms_mode_full">מלא (כל אפליקציות Google)</string>
+    <string name="all_letters">הכל</string>
 </resources>

@@ -603,7 +603,8 @@ class MainActivity : BaseActivity() {
      */
     private fun pinView(folder: String?, all: Boolean) {
         val label = folder ?: getString(R.string.all_clones)
-        ShortcutHelper.pinView(this, "view_${folder ?: if (all) "all" else "root"}", label) {
+        val sample = allClones.firstOrNull { folder == null || it.folder == folder }
+        ShortcutHelper.pinView(this, "view_${folder ?: if (all) "all" else "root"}", label, sample) {
             putExtra(EXTRA_FOLDER, folder ?: "")
             putExtra(EXTRA_ALL, all)
         }

@@ -142,4 +142,15 @@
     <string name="gms_removed">Google services removed</string>
     <string name="crash_banner">A cloned app crashed</string>
     <string name="crash_share">Share report</string>
+
+    <string name="gms_screen_info">Turn Google services on or off for each clone. If a clone crashes, turn them off for that clone only.</string>
+    <string name="gms_install_all">Install in all</string>
+    <string name="gms_remove_all">Remove from all</string>
+    <string name="nothing_to_do">Nothing to change</string>
+    <string name="gms_installing_progress">Installing Google services %1$d of %2$d…</string>
+    <string name="gms_removing_progress">Removing Google services %1$d of %2$d…</string>
+    <string name="gms_mode_current">Current: %s</string>
+    <string name="gms_mode_minimal">Minimal (recommended)</string>
+    <string name="gms_mode_full">Full (all Google apps)</string>
+    <string name="all_letters">All</string>
 </resources>

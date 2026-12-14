@@ -2,11 +2,15 @@ package top.niunaijun.blackboxa.view.setting
 
 import android.os.Bundle
 import androidx.preference.Preference
+import androidx.preference.PreferenceManager
+import com.afollestad.materialdialogs.MaterialDialog
+import com.afollestad.materialdialogs.list.listItemsSingleChoice
 import androidx.preference.PreferenceFragmentCompat
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.util.DiagnosticsDialog
+import top.niunaijun.blackboxa.util.rounded
 import top.niunaijun.blackboxa.util.toast
 import top.niunaijun.blackboxa.view.gms.GmsManagerActivity
 
@@ -49,17 +53,30 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun initGms() {
-        val gmsManagerPreference: Preference = (findPreference("gms_manager")!!)
+        findPreference<Preference>("gms_manager")?.setOnPreferenceClickListener {
+            GmsManagerActivity.start(requireContext())
+            true
+        }
 
-        if (BlackBoxCore.get().isSupportGms) {
-
-            gmsManagerPreference.setOnPreferenceClickListener {
-                GmsManagerActivity.start(requireContext())
-                true
+        val modePref = findPreference<Preference>("gms_mode") ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        fun label(value: String?) =
+            getString(if (value == "full") R.string.gms_mode_full else R.string.gms_mode_minimal)
+        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_mode", "minimal"))) }
+        render()
+        modePref.setOnPreferenceClickListener {
+            val options = listOf(getString(R.string.gms_mode_minimal), getString(R.string.gms_mode_full))
+            val current = if (prefs.getString("gms_mode", "minimal") == "full") 1 else 0
+            MaterialDialog(requireContext()).rounded().show {
+                title(R.string.gms_mode_title)
+                listItemsSingleChoice(items = options, initialSelection = current) { _, index, _ ->
+                    prefs.edit().putString("gms_mode", if (index == 1) "full" else "minimal").apply()
+                    render()
+                }
+                positiveButton(R.string.done)
+                negativeButton(R.string.cancel)
             }
-        } else {
-            gmsManagerPreference.summary = getString(R.string.no_gms)
-            gmsManagerPreference.isEnabled = false
+            true
         }
     }
 

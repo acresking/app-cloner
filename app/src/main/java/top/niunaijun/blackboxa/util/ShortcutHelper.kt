@@ -84,7 +84,7 @@ object ShortcutHelper {
         }
     }
 
-    fun pinView(context: Context, id: String, label: String, extras: Intent.() -> Unit) {
+    fun pinView(context: Context, id: String, label: String, sample: CloneInfo?, extras: Intent.() -> Unit) {
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
             toast(R.string.shortcut_unsupported)
             return
@@ -95,7 +95,7 @@ object ShortcutHelper {
             .setShortLabel(label)
             .setLongLabel(label)
             .setIntent(intent)
-            .setIcon(IconCompat.createWithBitmap(appLogo(context)))
+            .setIcon(IconCompat.createWithBitmap(if (sample != null) badged(context, appIcon(context, sample)) else appLogo(context)))
             .build()
         ShortcutManagerCompat.requestPinShortcut(context, info, null)
         toast(R.string.folder_shortcut_added)

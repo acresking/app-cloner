@@ -13,14 +13,10 @@
                 app:summary="@string/default_gms_summary"
                 app:title="@string/default_gms_title" />
 
-        <ListPreference
-                app:defaultValue="minimal"
-                app:entries="@array/gms_mode_entries"
-                app:entryValues="@array/gms_mode_values"
+        <Preference
+                android:key="gms_mode"
                 app:iconSpaceReserved="false"
-                app:key="gms_mode"
-                app:title="@string/gms_mode_title"
-                app:useSimpleSummaryProvider="true" />
+                app:title="@string/gms_mode_title" />
 
         <Preference
                 android:key="gms_manager"

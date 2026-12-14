@@ -9,7 +9,11 @@ import android.view.MenuItem
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
+import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.chip.Chip
+import java.text.Normalizer
+import java.util.Locale
 import cbfg.rvadapter.RVAdapter
 import com.ferfalk.simplesearchview.SimpleSearchView
 import top.niunaijun.blackboxa.R
@@ -28,6 +32,10 @@ class ListActivity : BaseActivity() {
     private lateinit var viewModel: ListViewModel
 
     private var appList: List<InstalledAppBean> = ArrayList()
+
+    /** Text typed in the search box, and the letter picked in the A–Z / א–ת strip (null = all). */
+    private var query = ""
+    private var letter: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +58,8 @@ class ListActivity : BaseActivity() {
         viewBinding.searchView.setOnQueryTextListener(
                 object : SimpleSearchView.OnQueryTextListener {
                     override fun onQueryTextChange(newText: String): Boolean {
-                        filterApp(newText)
+                        query = newText
+                        filterApp()
                         return true
                     }
 
@@ -83,9 +92,12 @@ class ListActivity : BaseActivity() {
 
         viewModel.appsLiveData.observe(this) {
             if (it != null) {
-                this.appList = it
+                this.appList = it.sortedBy { app -> app.name.lowercase() }
                 viewBinding.searchView.setQuery("", false)
-                filterApp("")
+                query = ""
+                letter = null
+                buildLetterStrip()
+                filterApp()
                 if (it.isNotEmpty()) {
                     viewBinding.stateView.showContent()
                     viewModel.previewInstalledList()
@@ -96,12 +108,70 @@ class ListActivity : BaseActivity() {
         }
     }
 
-    private fun filterApp(newText: String) {
+    private fun filterApp() {
         val newList =
                 this.appList.filter {
-                    it.name.contains(newText, true) or it.packageName.contains(newText, true)
+                    (letter == null || letterOf(it.name) == letter) &&
+                            (query.isEmpty() || it.name.contains(query, true) ||
+                                    it.packageName.contains(query, true))
                 }
         mAdapter.setItems(newList)
+    }
+
+    /** First letter used for the strip: ignores case, accents and Hebrew final forms (ך→כ ...). */
+    private fun letterOf(name: String): String {
+        val first = name.trim().firstOrNull { it.isLetterOrDigit() } ?: return "#"
+        if (first.isDigit()) return "#"
+        val plain = Normalizer.normalize(first.toString(), Normalizer.Form.NFD).first().uppercaseChar()
+        val mapped = when (plain) {
+            'ך' -> 'כ'
+            'ם' -> 'מ'
+            'ן' -> 'נ'
+            'ף' -> 'פ'
+            'ץ' -> 'צ'
+            else -> plain
+        }
+        return if (mapped.isLetter()) mapped.toString() else "#"
+    }
+
+    /** One chip per first letter that actually exists in the list, plus "All". */
+    private fun buildLetterStrip() {
+        val group = viewBinding.letterGroup
+        group.removeAllViews()
+        val hebrewFirst = Locale.getDefault().language.let { it == "he" || it == "iw" }
+        fun rank(l: String): Int {
+            val c = l[0]
+            return when {
+                l == "#" -> 3
+                c in 'א'..'ת' -> if (hebrewFirst) 0 else 1
+                c in 'A'..'Z' -> if (hebrewFirst) 1 else 0
+                else -> 2
+            }
+        }
+        val letters = appList.map { letterOf(it.name) }.distinct()
+                .sortedWith(compareBy({ rank(it) }, { it }))
+
+        fun addChip(text: String, value: String?) {
+            val chip = layoutInflater.inflate(R.layout.chip_letter, group, false) as Chip
+            chip.text = text
+            chip.tag = value
+            chip.id = View.generateViewId()
+            group.addView(chip)
+            chip.setOnClickListener {
+                // Tapping the selected chip again clears the filter.
+                letter = if (letter == value) null else value
+                for (i in 0 until group.childCount) {
+                    val c = group.getChildAt(i) as Chip
+                    c.isChecked = (c.tag == letter)
+                }
+                filterApp()
+            }
+        }
+        addChip(getString(R.string.all_letters), null)
+        letters.forEach { addChip(it, it) }
+        (group.getChildAt(0) as Chip).isChecked = true
+        viewBinding.letterGroup.visibility = if (letters.size > 1) View.VISIBLE else View.GONE
+        (group.parent as View).visibility = group.visibility
     }
 
     private val openDocumentedResult =
