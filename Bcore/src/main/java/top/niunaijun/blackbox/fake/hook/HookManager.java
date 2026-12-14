@@ -167,6 +167,9 @@ public class HookManager {
             addInjector(new IMediaRouterServiceProxy());
             addInjector(new IPowerManagerProxy());
             addInjector(new IContextHubServiceProxy());
+            if (top.niunaijun.blackbox.fake.service.ISafetyCenterManagerProxy.isAvailable()) {
+                addInjector(new top.niunaijun.blackbox.fake.service.ISafetyCenterManagerProxy());
+            }
             
             addInjector(new IVibratorServiceProxy());
             addInjector(new IPersistentDataBlockServiceProxy());

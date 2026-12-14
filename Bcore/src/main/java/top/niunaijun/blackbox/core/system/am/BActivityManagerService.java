@@ -197,12 +197,18 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
         mBroadcastManager.sendBroadcast(pendingResultData);
         for (ResolveInfo resolve : resolves) {
             ProcessRecord processRecord = BProcessManagerService.get().findProcessRecord(resolve.activityInfo.packageName, resolve.activityInfo.processName, userId);
-            if (processRecord != null) {
+            // The target process can be dead or still starting (e.g. Google Play services restarting);
+            // its thread is then null. Skip it instead of crashing the whole engine process.
+            if (processRecord != null && processRecord.bActivityThread != null) {
                 ReceiverData data = new ReceiverData();
                 data.intent = intent;
                 data.activityInfo = resolve.activityInfo;
                 data.data = pendingResultData;
-                processRecord.bActivityThread.scheduleReceiver(data);
+                try {
+                    processRecord.bActivityThread.scheduleReceiver(data);
+                } catch (Throwable t) {
+                    Slog.w(TAG, "scheduleReceiver failed for " + resolve.activityInfo.packageName, t);
+                }
             }
         }
     }
