@@ -151,6 +151,7 @@
     <string name="gms_removing_progress">Removing Google services %1$d of %2$d…</string>
     <string name="gms_mode_current">Current: %s</string>
     <string name="gms_mode_minimal">Minimal (recommended)</string>
+    <string name="gms_mode_nostore">No Play Store: the phone Play Store is used (best for apps with Play license checks)</string>
     <string name="gms_mode_full">Full (all Google apps)</string>
     <string name="all_letters">All</string>
 </resources>

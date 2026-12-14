@@ -111,6 +111,20 @@ public class GmsCore {
         return installResult;
     }
 
+    /**
+     * Google services without a virtual Play Store: GSF + login + GMS only. The Play Store (and with
+     * it Play licensing / Play Integrity checks) is then answered by the phone's real one.
+     */
+    public static InstallResult installGAppsNoStore(int userId) {
+        Set<String> set = new HashSet<>(MINIMAL);
+        set.remove(VENDING_PKG);
+        InstallResult installResult = installPackages(set, userId);
+        if (!installResult.success) {
+            uninstallGApps(userId);
+        }
+        return installResult;
+    }
+
     public static InstallResult installGApps(int userId) {
         Set<String> googleApps = new HashSet<>();
 

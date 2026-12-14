@@ -1241,6 +1241,10 @@ public class BlackBoxCore extends ClientConfiguration {
         return GmsCore.installGAppsMinimal(userId);
     }
 
+    public InstallResult installGmsNoStore(int userId) {
+        return GmsCore.installGAppsNoStore(userId);
+    }
+
     public boolean uninstallGms(int userId) {
         GmsCore.uninstallGApps(userId);
         return !GmsCore.isInstalledGoogleService(userId);

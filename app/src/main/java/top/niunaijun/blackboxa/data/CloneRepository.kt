@@ -215,9 +215,12 @@ class CloneRepository {
     /** Honors the "Google services set" setting (full is the default). */
     private fun installGoogle(userId: Int): InstallResult {
         val core = BlackBoxCore.get()
-        val full = PreferenceManager.getDefaultSharedPreferences(App.getContext())
-            .getString("gms_mode", "full") == "full"
-        return if (full) core.installGms(userId) else core.installGmsMinimal(userId)
+        return when (PreferenceManager.getDefaultSharedPreferences(App.getContext())
+            .getString("gms_mode", "nostore")) {
+            "full" -> core.installGms(userId)
+            "minimal" -> core.installGmsMinimal(userId)
+            else -> core.installGmsNoStore(userId)
+        }
     }
 
     /** Deletes the clone. When it is the only app of its virtual user the whole user goes at once. */
