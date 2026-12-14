@@ -156,4 +156,6 @@
     <string name="all_letters">All</string>
     <string name="open_play_in_clone">Open Google Play in this clone (sign in)</string>
     <string name="play_not_in_clone">Google Play is not installed in this clone. Set the Google mode to "Minimal" or "Full" and install Google services again.</string>
+    <string name="install_apk_in_clone">Install APK into this clone (e.g. microG)</string>
+    <string name="apk_installed_in_clone">Installed in the clone: %1$s</string>
 </resources>

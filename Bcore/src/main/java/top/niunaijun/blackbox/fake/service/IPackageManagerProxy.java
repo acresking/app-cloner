@@ -156,6 +156,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                         }
                     }
                 }
+                if (isPhoneGoogle(packageName)) {
+                    spoofGoogleSignature(who, method, args, packageInfo);
+                }
                 return packageInfo;
             }
             if (isPhoneGoogle(packageName)) {
@@ -177,6 +180,38 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             return null;
         }
         
+        /**
+         * A Google replacement installed inside a clone (e.g. microG under com.google.android.gms)
+         * is not signed by Google, so apps refuse it. Inside the clone only, present the phone's real
+         * Google certificate for that package (what "signature spoofing" ROMs do for microG).
+         */
+        private static void spoofGoogleSignature(Object who, Method method, Object[] args, PackageInfo info) {
+            try {
+                Object[] realArgs = args.clone();
+                int extra = PackageManager.GET_SIGNATURES | 0x08000000;
+                if (realArgs[1] instanceof Long) {
+                    realArgs[1] = ((Long) realArgs[1]) | extra;
+                } else if (realArgs[1] instanceof Integer) {
+                    realArgs[1] = ((Integer) realArgs[1]) | extra;
+                } else {
+                    return;
+                }
+                Object res = method.invoke(who, realArgs);
+                if (!(res instanceof PackageInfo)) return;
+                PackageInfo real = (PackageInfo) res;
+                if (real.signatures == null || real.signatures.length == 0) return;
+                if (info.signatures != null && info.signatures.length > 0
+                        && info.signatures[0].equals(real.signatures[0])) {
+                    return; // already the genuine Google package
+                }
+                if (info.signatures != null) info.signatures = real.signatures;
+                if (android.os.Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {
+                    info.signingInfo = real.signingInfo;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
         private PackageInfo createFakeGooglePlayServicesPackageInfo() {
             PackageInfo packageInfo = new PackageInfo();
             packageInfo.packageName = "com.android.vending";

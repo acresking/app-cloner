@@ -110,4 +110,6 @@
     <string name="all_letters">הכל</string>
     <string name="open_play_in_clone">פתח את Google Play בשכפול (התחברות)</string>
     <string name="play_not_in_clone">Google Play לא מותקן בשכפול הזה. בחר מצב Google "מינימלי" או "מלא" והתקן שוב את שירותי Google.</string>
+    <string name="install_apk_in_clone">התקן APK בתוך השכפול (למשל microG)</string>
+    <string name="apk_installed_in_clone">הותקן בשכפול: %1$s</string>
 </resources>

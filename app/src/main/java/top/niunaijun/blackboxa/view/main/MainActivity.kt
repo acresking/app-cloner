@@ -439,6 +439,10 @@ class MainActivity : BaseActivity() {
                     R.id.clone_duplicate -> showCloneDialog(repo.sourceFor(clone), clone)
                     R.id.clone_gms -> installGms(clone)
                     R.id.clone_gms_remove -> removeGms(clone)
+                    R.id.clone_install_apk -> {
+                        apkTarget = clone
+                        pickApkForClone.launch("application/vnd.android.package-archive")
+                    }
                     R.id.clone_play -> {
                         val ok = try {
                             BlackBoxCore.get().isInstalled("com.android.vending", clone.userId) &&
@@ -527,6 +531,26 @@ class MainActivity : BaseActivity() {
     }
 
     private fun createShortcut(clone: CloneInfo) = ShortcutHelper.pinClone(this, clone)
+
+    /** Clone waiting for an APK picked with "Install APK into this clone" (e.g. microG). */
+    private var apkTarget: CloneInfo? = null
+
+    private val pickApkForClone =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val clone = apkTarget ?: return@registerForActivityResult
+            apkTarget = null
+            if (uri == null) return@registerForActivityResult
+            setBusy(true)
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    try { BlackBoxCore.get().installPackageAsUser(uri, clone.userId) } catch (e: Exception) { null }
+                }
+                setBusy(false)
+                refresh()
+                if (result != null && result.success) toast(getString(R.string.apk_installed_in_clone, result.packageName ?: ""))
+                else toast(getString(R.string.gms_installed_fail, result?.msg ?: getString(R.string.unknown_error)))
+            }
+        }
 
     private fun confirmClear(clone: CloneInfo) {
         MaterialDialog(this).rounded().show {
