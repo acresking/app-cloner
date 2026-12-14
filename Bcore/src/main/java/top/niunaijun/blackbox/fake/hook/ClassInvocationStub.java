@@ -124,10 +124,10 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
 
         Object result = methodHook.beforeHook(mBase, method, args);
         if (result != null) {
-            return result;
+            return top.niunaijun.blackbox.utils.compat.ParceledListSliceCompat.adapt(method, result);
         }
         result = methodHook.hook(mBase, method, args);
         result = methodHook.afterHook(result);
-        return result;
+        return top.niunaijun.blackbox.utils.compat.ParceledListSliceCompat.adapt(method, result);
     }
 }
