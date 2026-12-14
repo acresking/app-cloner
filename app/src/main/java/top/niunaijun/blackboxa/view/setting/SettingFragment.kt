@@ -60,17 +60,18 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         val modePref = findPreference<Preference>("gms_set") ?: return
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        val values = listOf("nostore", "minimal", "full")
+        val values = listOf("microg", "minimal", "full", "nostore")
         fun label(value: String?) = getString(when (value) {
             "full" -> R.string.gms_mode_full
             "minimal" -> R.string.gms_mode_minimal
-            else -> R.string.gms_mode_nostore
+            "nostore" -> R.string.gms_mode_nostore
+            else -> R.string.gms_mode_microg
         })
-        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_set", "minimal"))) }
+        fun render() { modePref.summary = getString(R.string.gms_mode_current, label(prefs.getString("gms_set", "microg"))) }
         render()
         modePref.setOnPreferenceClickListener {
             val options = values.map { label(it) }
-            val current = values.indexOf(prefs.getString("gms_set", "minimal")).coerceAtLeast(0)
+            val current = values.indexOf(prefs.getString("gms_set", "microg")).coerceAtLeast(0)
             MaterialDialog(requireContext()).rounded().show {
                 title(R.string.gms_mode_title)
                 listItemsSingleChoice(items = options, initialSelection = current) { _, index, _ ->

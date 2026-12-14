@@ -128,6 +128,24 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
+    /**
+     * True when the provider belongs to a package installed into the clone from an APK file (e.g.
+     * microG standing in for Google). Those must be served by the clone's own copy, not forwarded
+     * to the phone's real Google apps like the built-in Google packages are.
+     */
+    static boolean isInstalledFromFile(String auth) {
+        try {
+            ProviderInfo info = BlackBoxCore.getBPackageManager()
+                    .resolveContentProvider(auth, GET_META_DATA, BActivityThread.getUserId());
+            if (info == null || info.applicationInfo == null || info.applicationInfo.sourceDir == null) {
+                return false;
+            }
+            return info.applicationInfo.sourceDir.contains(BlackBoxCore.getHostPkg());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     @ProxyMethod("getContentProvider")
     public static class GetContentProvider extends MethodHook {
         @Override
@@ -145,7 +163,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                     args[1] = BlackBoxCore.getHostPkg();
                 }
 
-                if (auth.equals("settings")
+                if (!isInstalledFromFile((String) auth) && (auth.equals("settings")
                         || auth.equals("media")
                         || auth.equals("telephony")
                         || ((String) auth).contains("com.google.android.gms")
@@ -153,7 +171,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         || ((String) auth).contains("com.google.android.gsf")
                         || auth.equals("com.google.android.gms.chimera")
                         || auth.equals("com.huawei.android.launcher.settings")
-                        || auth.equals("com.hihonor.android.launcher.settings")) {
+                        || auth.equals("com.hihonor.android.launcher.settings"))) {
                     content = method.invoke(who, args);
                     ContentProviderDelegate.update(content, (String) auth);
                     return content;

@@ -216,11 +216,28 @@ class CloneRepository {
     private fun installGoogle(userId: Int): InstallResult {
         val core = BlackBoxCore.get()
         return when (PreferenceManager.getDefaultSharedPreferences(App.getContext())
-            .getString("gms_set", "minimal")) {
+            .getString("gms_set", "microg")) {
+            "microg" -> installMicroG(userId)
             "full" -> core.installGms(userId)
             "minimal" -> core.installGmsMinimal(userId)
             else -> core.installGmsNoStore(userId)
         }
+    }
+
+    /** microG (downloaded once from its official GitHub release) as the clone's Google services. */
+    private fun installMicroG(userId: Int): InstallResult {
+        val core = BlackBoxCore.get()
+        val apks = try {
+            top.niunaijun.blackboxa.util.MicroG.ensure(App.getContext())
+        } catch (e: Exception) {
+            return InstallResult().installError("microG download failed: ${e.message}")
+        }
+        // GSF from the phone (microG uses it for the device id when present).
+        try { if (!core.isInstalled("com.google.android.gsf", userId)) core.installPackageAsUser("com.google.android.gsf", userId) } catch (_: Exception) {}
+        val r = core.installPackageAsUser(apks.services, userId)
+        if (!r.success) return r
+        apks.companion?.let { core.installPackageAsUser(it, userId) }
+        return r
     }
 
     /** Deletes the clone. When it is the only app of its virtual user the whole user goes at once. */

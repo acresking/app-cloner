@@ -444,10 +444,12 @@ class MainActivity : BaseActivity() {
                         pickApkForClone.launch("application/vnd.android.package-archive")
                     }
                     R.id.clone_play -> {
-                        val ok = try {
-                            BlackBoxCore.get().isInstalled("com.android.vending", clone.userId) &&
-                                    BlackBoxCore.get().launchApk("com.android.vending", clone.userId)
-                        } catch (e: Exception) { false }
+                        // microG has its own settings screen (sign in there); Google's GMS has none,
+                        // then the Play Store is opened instead.
+                        val core = BlackBoxCore.get()
+                        val ok = listOf("com.google.android.gms", "com.android.vending").any { pkg ->
+                            try { core.isInstalled(pkg, clone.userId) && core.launchApk(pkg, clone.userId) } catch (e: Exception) { false }
+                        }
                         if (!ok) toast(R.string.play_not_in_clone)
                     }
                     R.id.clone_shortcut -> createShortcut(clone)
