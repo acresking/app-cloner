@@ -73,6 +73,20 @@ public abstract class BinderInvocationStub extends ClassInvocationStub implement
     }
 
 
+    /**
+     * IBinder.getExtension() throws "Method is not implemented" unless overridden. Vendor code
+     * (e.g. OnePlus/Oplus multi-app badges when loading icons) calls it on system service binders we
+     * replaced, which crashed apps such as the Play Store. Forward to the real binder.
+     */
+    public IBinder getExtension() throws RemoteException {
+        try {
+            java.lang.reflect.Method m = IBinder.class.getMethod("getExtension");
+            return (IBinder) m.invoke(mBaseBinder);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     protected void replaceSystemService(String name) {
         Map<String, IBinder> services = BRServiceManager.get().sCache();
         services.put(name, this);
