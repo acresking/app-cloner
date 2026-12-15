@@ -3,6 +3,7 @@
     <item android:id="@+id/folder_rename" android:title="@string/rename_folder" />
     <item android:id="@+id/folder_add_apps" android:title="@string/folder_add_apps" />
     <item android:id="@+id/folder_add_existing" android:title="@string/folder_add_existing" />
+    <item android:id="@+id/folder_gms" android:title="@string/folder_gms" />
     <item android:id="@+id/folder_duplicate" android:title="@string/duplicate_folder" />
     <item android:id="@+id/folder_pin" android:title="@string/pin_folder" />
     <item android:id="@+id/folder_delete_keep" android:title="@string/delete_folder_keep" />

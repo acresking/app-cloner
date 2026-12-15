@@ -38,6 +38,8 @@ class CloneRepository {
     private fun nameKey(userId: Int, pkg: String) = "CloneName_${userId}_$pkg"
     private fun folderKey(userId: Int, pkg: String) = "CloneFolder_${userId}_$pkg"
     private fun timeKey(userId: Int, pkg: String) = "CloneTime_${userId}_$pkg"
+    /** true = the user wants Google services in this clone, false = turned off on purpose. */
+    private fun gmsWantKey(userId: Int, pkg: String) = "CloneGms_${userId}_$pkg"
 
     // ---------------------------------------------------------------- listing
 
@@ -74,7 +76,7 @@ class CloneRepository {
                 val custom = prefs.getString(nameKey(user.id, pkg), null)
                 val display = custom?.takeIf { it.isNotBlank() }
                     ?: if (ordinal > 1) "$label $ordinal" else label
-                val gms = if (gmsSupported) safe(false) { core.isInstallGms(user.id) } else null
+                val gms = if (gmsSupported) safe<Boolean?>(null) { core.isInstallGms(user.id) } else null
                 val folder = prefs.getString(folderKey(user.id, pkg), null)?.takeIf { it.isNotBlank() }
 
                 result.add(
@@ -164,6 +166,7 @@ class CloneRepository {
 
                 if (withGms && core.isSupportGms) {
                     val gms = installGoogle(userId)
+                    knownPkg?.let { prefs.edit().putBoolean(gmsWantKey(userId, it), gms.success).apply() }
                     if (!gms.success) {
                         gmsFailed++
                         lastGmsError = gms.msg
@@ -244,11 +247,32 @@ class CloneRepository {
         val core = BlackBoxCore.get()
         if (!core.isSupportGms) return false to null
         val r = installGoogle(clone.userId)
+        if (r.success) prefs.edit().putBoolean(gmsWantKey(clone.userId, clone.packageName), true).apply()
         return r.success to r.msg
     }
 
     fun removeGoogleServices(clone: CloneInfo) {
+        prefs.edit().putBoolean(gmsWantKey(clone.userId, clone.packageName), false).apply()
         BlackBoxCore.get().uninstallGms(clone.userId)
+    }
+
+    /**
+     * Clones whose Google services went missing although the user never turned them off.
+     * Also remembers every clone that has them now, so they can be brought back later.
+     */
+    fun clonesMissingGoogle(clones: List<CloneInfo>): List<CloneInfo> {
+        val e = prefs.edit()
+        val missing = ArrayList<CloneInfo>()
+        for (c in clones) {
+            val key = gmsWantKey(c.userId, c.packageName)
+            when (c.gmsInstalled) {
+                true -> if (!prefs.contains(key)) e.putBoolean(key, true)
+                false -> if (prefs.getBoolean(key, false)) missing.add(c)
+                null -> {}
+            }
+        }
+        e.apply()
+        return missing
     }
 
     /** Every clone gets microG as its Google services (the only set that works with license checks). */
@@ -296,6 +320,7 @@ class CloneRepository {
             .remove(nameKey(clone.userId, clone.packageName))
             .remove(folderKey(clone.userId, clone.packageName))
             .remove(timeKey(clone.userId, clone.packageName))
+            .remove(gmsWantKey(clone.userId, clone.packageName))
             .apply()
     }
 

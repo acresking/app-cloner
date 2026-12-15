@@ -134,4 +134,20 @@
     <string name="add_existing_to">העבר ל\"%s\"</string>
     <string name="nothing_to_add">אין שכפולים להעביר</string>
     <string name="folder_empty">התיקייה ריקה</string>
+    <string name="gms_restoring">מחזיר את שירותי Google ל-%d שכפולים…</string>
+    <string name="select_all">בחר הכל</string>
+    <string name="select_none">נקה בחירה</string>
+    <string name="select_folder">בחר תיקייה</string>
+    <string name="n_selected">%d נבחרו</string>
+    <string name="gms_install_selected">הפעל ל-%d</string>
+    <string name="gms_remove_selected">כבה ל-%d</string>
+    <string name="no_folders">אין תיקיות</string>
+    <string name="folder_gms">שירותי Google לכל התיקייה</string>
+    <string name="tile_size">גודל אפליקציות</string>
+    <string name="tile_size_hint">אפשר גם לצבוט באצבעיים על המסך כדי להגדיל או להקטין</string>
+    <plurals name="columns_n">
+        <item quantity="one">עמודה אחת (הכי גדול)</item>
+        <item quantity="two">%d עמודות</item>
+        <item quantity="other">%d עמודות</item>
+    </plurals>
 </resources>

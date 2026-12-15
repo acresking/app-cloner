@@ -7,6 +7,7 @@
             app:showAsAction="always|collapseActionView" />
     <item android:id="@+id/main_sort" android:title="@string/sort_title" android:icon="@drawable/ic_sort"
             app:showAsAction="ifRoom" />
+    <item android:id="@+id/main_size" android:title="@string/tile_size" app:showAsAction="never" />
     <item android:id="@+id/main_multi" android:title="@string/clone_multiple" app:showAsAction="never" />
     <item android:id="@+id/main_all" android:title="@string/all_clones" app:showAsAction="never" />
     <item android:id="@+id/main_pin" android:title="@string/pin_current_view" app:showAsAction="never" />

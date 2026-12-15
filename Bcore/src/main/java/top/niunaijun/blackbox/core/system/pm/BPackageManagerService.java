@@ -80,11 +80,25 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
-            if (!TextUtils.isEmpty(action)) {
-                if ("android.intent.action.PACKAGE_ADDED".equals(action) || "android.intent.action.PACKAGE_REMOVED".equals(action)) {
-                    mSettings.scanPackage();
+            if (TextUtils.isEmpty(action)) return;
+            if (!"android.intent.action.PACKAGE_ADDED".equals(action) && !"android.intent.action.PACKAGE_REMOVED".equals(action)) return;
+            // A phone app is being updated: REMOVED(replacing) comes first, ADDED follows. Wait for ADDED.
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                    && "android.intent.action.PACKAGE_REMOVED".equals(action)) return;
+            final String changed = intent.getData() == null ? null : intent.getData().getSchemeSpecificPart();
+            // Only the package that changed on the phone needs a rescan, and only if clones use it.
+            // (Rescanning everything on every phone install raced with clone installs and could
+            // drop packages such as the clones' Google services.)
+            if (changed == null || !mPackages.containsKey(changed)) return;
+            new Thread(() -> {
+                synchronized (mInstallLock) {
+                    try {
+                        mSettings.scanPackage(changed);
+                    } catch (Throwable t) {
+                        Slog.w(TAG, "rescan " + changed + " failed: " + t);
+                    }
                 }
-            }
+            }, "pkg-rescan").start();
         }
     };
 

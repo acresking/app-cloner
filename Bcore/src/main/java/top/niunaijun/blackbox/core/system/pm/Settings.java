@@ -206,9 +206,15 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
             BPackageSettings bPackageSettings = new BPackageSettings(packageSettingsIn);
             bPackageSettings.pkg.mExtras = bPackageSettings;
             if (bPackageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
-                PackageInfo packageInfo = BlackBoxCore.getPackageManager().getPackageInfo(packageName, PackageManager.GET_META_DATA);
-                String currPackageSourcePath = packageInfo.applicationInfo.sourceDir;
-                if (!currPackageSourcePath.equals(bPackageSettings.pkg.baseCodePath)) {
+                PackageInfo packageInfo = null;
+                try {
+                    packageInfo = BlackBoxCore.getPackageManager().getPackageInfo(packageName, PackageManager.GET_META_DATA);
+                } catch (PackageManager.NameNotFoundException gone) {
+                    // Missing on the phone right now (e.g. mid-update): keep the clones' copy as it is.
+                    Slog.w(TAG, "system package not on phone right now, kept: " + packageName);
+                }
+                String currPackageSourcePath = packageInfo == null ? null : packageInfo.applicationInfo.sourceDir;
+                if (currPackageSourcePath != null && !currPackageSourcePath.equals(bPackageSettings.pkg.baseCodePath)) {
                     
                     BProcessManagerService.get().killAllByPackageName(bPackageSettings.pkg.packageName);
                     BPackageSettings newPkg = reInstallBySystem(packageInfo, bPackageSettings.installOption);
@@ -222,12 +228,10 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
             Slog.d(TAG, "loaded Package: " + packageName);
         } catch (Throwable e) {
             e.printStackTrace();
-            
-            FileUtils.deleteDir(app);
-            removePackage(packageName);
-            BProcessManagerService.get().killAllByPackageName(packageName);
-            BPackageManagerService.get().onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);
-            Slog.d(TAG, "bad Package: " + packageName);
+            // Never wipe a package (and every clone's data for it) because one read failed: a
+            // half-written settings file or a phone update in progress is temporary. Keep what is
+            // already loaded; a package that could not be loaded at all is simply skipped this time.
+            Slog.w(TAG, "could not load package (kept on disk): " + packageName + " " + e);
         } finally {
             packageSettingsIn.recycle();
         }

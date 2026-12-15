@@ -180,4 +180,19 @@
     <string name="add_existing_to">Move to \"%s\"</string>
     <string name="nothing_to_add">No clones to move</string>
     <string name="folder_empty">The folder is empty</string>
+    <string name="gms_restoring">Restoring Google services in %d clones…</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Clear selection</string>
+    <string name="select_folder">Select folder</string>
+    <string name="n_selected">%d selected</string>
+    <string name="gms_install_selected">Turn on for %d</string>
+    <string name="gms_remove_selected">Turn off for %d</string>
+    <string name="no_folders">No folders</string>
+    <string name="folder_gms">Google services for whole folder</string>
+    <string name="tile_size">App size</string>
+    <string name="tile_size_hint">You can also pinch the screen with two fingers to zoom in or out</string>
+    <plurals name="columns_n">
+        <item quantity="one">1 column (largest)</item>
+        <item quantity="other">%d columns</item>
+    </plurals>
 </resources>

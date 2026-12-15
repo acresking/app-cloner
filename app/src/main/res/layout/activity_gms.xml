@@ -25,6 +25,42 @@
             app:layout_constraintTop_toBottomOf="@id/toolbar_layout" />
 
     <LinearLayout
+            android:id="@+id/selectRow"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/info">
+
+        <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSelectAll"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/select_all" />
+
+        <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSelectFolder"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/select_folder" />
+
+        <TextView
+                android:id="@+id/selCount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:textColor="@color/secondary_text"
+                android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
             android:id="@+id/bulkRow"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -33,7 +69,7 @@
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/info">
+            app:layout_constraintTop_toBottomOf="@id/selectRow">
 
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnInstallAll"

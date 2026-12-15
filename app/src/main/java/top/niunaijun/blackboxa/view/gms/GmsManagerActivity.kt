@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.customview.customView
 import com.afollestad.materialdialogs.customview.getCustomView
+import com.afollestad.materialdialogs.list.listItems
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,21 +39,39 @@ class GmsManagerActivity : BaseActivity() {
     private lateinit var adapter: Adapter
     private var clones: List<CloneInfo> = emptyList()
     private var busy = false
+    /** Clones ticked with the checkboxes ("userId/package"). Empty = the buttons act on all. */
+    private val selected = LinkedHashSet<String>()
+    private fun key(c: CloneInfo) = "${c.userId}/${c.packageName}"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.google_services, true)
 
-        adapter = Adapter { clone, enable -> toggleOne(clone, enable) }
+        adapter = Adapter(
+            onToggle = { clone, enable -> toggleOne(clone, enable) },
+            isSelected = { key(it) in selected },
+            onSelect = { clone, on ->
+                if (on) selected.add(key(clone)) else selected.remove(key(clone))
+                updateSelection()
+            }
+        )
+        viewBinding.btnSelectAll.setOnClickListener {
+            if (selected.size == clones.size) selected.clear() else clones.forEach { selected.add(key(it)) }
+            adapter.notifyDataSetChanged()
+            updateSelection()
+        }
+        viewBinding.btnSelectFolder.setOnClickListener { pickFolder() }
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
         viewBinding.recyclerView.adapter = adapter
         viewBinding.btnInstallAll.setOnClickListener { bulk(true) }
+        intent.getStringExtra(EXTRA_FOLDER)?.let { preselectFolder = it }
         viewBinding.btnRemoveAll.setOnClickListener { bulk(false) }
 
         val supported = try { BlackBoxCore.get().isSupportGms } catch (e: Throwable) { false }
         if (!supported) {
             viewBinding.bulkRow.visibility = View.GONE
+            viewBinding.selectRow.visibility = View.GONE
             viewBinding.info.visibility = View.GONE
             viewBinding.empty.visibility = View.VISIBLE
             viewBinding.empty.setText(R.string.gms_missing_on_phone)
@@ -64,10 +83,18 @@ class GmsManagerActivity : BaseActivity() {
     private fun refresh() {
         lifecycleScope.launch {
             clones = withContext(Dispatchers.IO) { repo.load() }
+            selected.retainAll(clones.map { key(it) }.toSet())
+            preselectFolder?.let { f ->
+                clones.filter { it.folder == f }.forEach { selected.add(key(it)) }
+                preselectFolder = null
+            }
             adapter.submitList(clones)
+            adapter.notifyDataSetChanged()
+            updateSelection()
             viewBinding.empty.visibility = if (clones.isEmpty()) View.VISIBLE else View.GONE
             viewBinding.empty.setText(R.string.empty_title)
             viewBinding.bulkRow.visibility = if (clones.isEmpty()) View.GONE else View.VISIBLE
+            viewBinding.selectRow.visibility = viewBinding.bulkRow.visibility
         }
     }
 
@@ -76,8 +103,35 @@ class GmsManagerActivity : BaseActivity() {
         runBatch(listOf(clone), enable)
     }
 
+    private var preselectFolder: String? = null
+
+    private fun updateSelection() {
+        val n = selected.size
+        viewBinding.selCount.text = if (n == 0) "" else getString(R.string.n_selected, n)
+        viewBinding.btnSelectAll.setText(if (n > 0 && n == clones.size) R.string.select_none else R.string.select_all)
+        viewBinding.btnInstallAll.text =
+            if (n == 0) getString(R.string.gms_install_all) else getString(R.string.gms_install_selected, n)
+        viewBinding.btnRemoveAll.text =
+            if (n == 0) getString(R.string.gms_remove_all) else getString(R.string.gms_remove_selected, n)
+    }
+
+    private fun pickFolder() {
+        val folders = repo.folders(clones)
+        if (folders.isEmpty()) { toast(R.string.no_folders); return }
+        MaterialDialog(this).rounded().show {
+            title(R.string.select_folder)
+            listItems(items = folders) { _, index, _ ->
+                clones.filter { it.folder == folders[index] }.forEach { selected.add(key(it)) }
+                adapter.notifyDataSetChanged()
+                updateSelection()
+            }
+            negativeButton(R.string.cancel)
+        }
+    }
+
     private fun bulk(enable: Boolean) {
-        val targets = clones.filter { (it.gmsInstalled == true) != enable }
+        val pool = if (selected.isEmpty()) clones else clones.filter { key(it) in selected }
+        val targets = pool.filter { (it.gmsInstalled == true) != enable }
         if (targets.isEmpty()) { toast(R.string.nothing_to_do); return }
         runBatch(targets, enable)
     }
@@ -139,7 +193,11 @@ class GmsManagerActivity : BaseActivity() {
         }
     }
 
-    private class Adapter(private val onToggle: (CloneInfo, Boolean) -> Unit) :
+    private class Adapter(
+        private val onToggle: (CloneInfo, Boolean) -> Unit,
+        private val isSelected: (CloneInfo) -> Boolean,
+        private val onSelect: (CloneInfo, Boolean) -> Unit
+    ) :
         ListAdapter<CloneInfo, Adapter.VH>(DIFF) {
 
         class VH(val b: ItemGmsCloneBinding) : RecyclerView.ViewHolder(b.root)
@@ -152,7 +210,12 @@ class GmsManagerActivity : BaseActivity() {
             val b = holder.b
             if (c.icon != null) b.icon.setImageDrawable(c.icon) else b.icon.setImageResource(R.mipmap.ic_launcher)
             b.name.text = c.displayName
-            b.subtitle.text = b.root.context.getString(R.string.clone_number, c.ordinal)
+            b.subtitle.text = b.root.context.getString(R.string.clone_number, c.ordinal) +
+                (c.folder?.let { "  ·  $it" } ?: "")
+            b.check.setOnCheckedChangeListener(null)
+            b.check.isChecked = isSelected(c)
+            b.check.setOnCheckedChangeListener { _, on -> onSelect(c, on) }
+            b.root.setOnClickListener { b.check.isChecked = !b.check.isChecked }
             b.toggle.setOnCheckedChangeListener(null)
             b.toggle.isChecked = c.gmsInstalled == true
             b.toggle.setOnCheckedChangeListener { button, checked ->
@@ -172,8 +235,10 @@ class GmsManagerActivity : BaseActivity() {
     }
 
     companion object {
-        fun start(context: Context) {
-            context.startActivity(Intent(context, GmsManagerActivity::class.java))
+        const val EXTRA_FOLDER = "folder"
+
+        fun start(context: Context, folder: String? = null) {
+            context.startActivity(Intent(context, GmsManagerActivity::class.java).putExtra(EXTRA_FOLDER, folder))
         }
     }
 }

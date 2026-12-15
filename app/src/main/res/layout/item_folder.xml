@@ -11,6 +11,7 @@
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <LinearLayout
+            android:id="@+id/content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -21,6 +22,7 @@
                 android:layout_height="wrap_content">
 
             <LinearLayout
+                    android:id="@+id/previewBox"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
                     android:background="@drawable/bg_chip_neutral"

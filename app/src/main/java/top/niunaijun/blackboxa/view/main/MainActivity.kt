@@ -82,6 +82,8 @@ class MainActivity : BaseActivity() {
         private const val MAX_CLONES_AT_ONCE = 500
         private const val EXTRA_FOLDER = "view_folder"
         private const val EXTRA_ALL = "view_all"
+        private const val MIN_COLUMNS = 1
+        private const val MAX_COLUMNS = 6
 
         fun start(context: Context) {
             context.startActivity(Intent(context, MainActivity::class.java))
@@ -109,9 +111,20 @@ class MainActivity : BaseActivity() {
             onFolderMore = ::showFolderMenu
         )
         val widthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
-        val columns = (widthDp / 170).toInt().coerceIn(2, 5)
+        val defaultColumns = (widthDp / 170).toInt().coerceIn(2, 5)
+        val columns = PreferenceManager.getDefaultSharedPreferences(this)
+            .getInt("grid_columns", defaultColumns).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+        adapter.columns = columns
         viewBinding.recyclerView.layoutManager = GridLayoutManager(this, columns)
         viewBinding.recyclerView.adapter = adapter
+        initPinchZoom()
+        viewBinding.fastScroller.attach(viewBinding.recyclerView) { pos ->
+            when (val item = adapter.currentList.getOrNull(pos)) {
+                is HomeItem.Clone -> item.info.displayName.trim().take(1).uppercase()
+                is HomeItem.Folder -> item.name.trim().take(1).uppercase()
+                else -> null
+            }
+        }
         viewBinding.fab.setOnClickListener { pickApp() }
         viewBinding.fab.setOnLongClickListener { pickApp(multi = true); true }
         viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -175,6 +188,30 @@ class MainActivity : BaseActivity() {
             viewBinding.loadingView.visibility = View.GONE
             render()
             checkForCrash()
+            healGoogle()
+        }
+    }
+
+    /** Clones already tried this session, so a failing reinstall is not retried in a loop. */
+    private val healTried = HashSet<String>()
+
+    /** Puts Google services back in clones that lost them without the user turning them off. */
+    private fun healGoogle() {
+        if (busy) return
+        val missing = repo.clonesMissingGoogle(allClones)
+            .filter { healTried.add("${it.userId}/${it.packageName}") }
+        if (missing.isEmpty()) return
+        setBusy(true)
+        val bar = Snackbar.make(viewBinding.root, getString(R.string.gms_restoring, missing.size), Snackbar.LENGTH_INDEFINITE)
+            .setAnchorView(viewBinding.fab)
+        bar.show()
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                missing.forEach { c -> try { repo.installGoogleServices(c) } catch (t: Throwable) { Log.w(TAG, "heal: $t") } }
+            }
+            bar.dismiss()
+            setBusy(false)
+            refresh()
         }
     }
 
@@ -245,6 +282,19 @@ class MainActivity : BaseActivity() {
         else -> list.sortedBy { it.lowercase() }
     }
 
+    private fun chooseSize() {
+        val lm = viewBinding.recyclerView.layoutManager as GridLayoutManager
+        val labels = (MIN_COLUMNS..MAX_COLUMNS).map { resources.getQuantityString(R.plurals.columns_n, it, it) }
+        MaterialDialog(this).rounded().show {
+            title(R.string.tile_size)
+            message(R.string.tile_size_hint)
+            listItemsSingleChoice(items = labels, initialSelection = lm.spanCount - MIN_COLUMNS) { _, index, _ ->
+                setColumns(index + MIN_COLUMNS)
+            }
+            positiveButton(R.string.done)
+        }
+    }
+
     private fun chooseSort() {
         val labels = listOf(
             R.string.sort_created, R.string.sort_newest, R.string.sort_name,
@@ -261,6 +311,58 @@ class MainActivity : BaseActivity() {
             }
             positiveButton(R.string.done)
         }
+    }
+
+    // ------------------------------------------------------------------ pinch to zoom
+
+    /** Pinch out = bigger tiles (fewer columns), pinch in = smaller tiles, like a gallery. */
+    private fun initPinchZoom() {
+        val rv = viewBinding.recyclerView
+        var accumulated = 1f
+        val detector = android.view.ScaleGestureDetector(this,
+            object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScaleBegin(d: android.view.ScaleGestureDetector): Boolean {
+                    accumulated = 1f
+                    return true
+                }
+
+                override fun onScale(d: android.view.ScaleGestureDetector): Boolean {
+                    accumulated *= d.scaleFactor
+                    val lm = rv.layoutManager as GridLayoutManager
+                    val next = when {
+                        accumulated > 1.25f -> lm.spanCount - 1
+                        accumulated < 0.8f -> lm.spanCount + 1
+                        else -> return true
+                    }.coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+                    accumulated = 1f
+                    if (next != lm.spanCount) setColumns(next)
+                    return true
+                }
+            })
+        rv.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(r: RecyclerView, e: android.view.MotionEvent): Boolean {
+                detector.onTouchEvent(e)
+                return e.pointerCount > 1 || detector.isInProgress
+            }
+
+            override fun onTouchEvent(r: RecyclerView, e: android.view.MotionEvent) {
+                detector.onTouchEvent(e)
+            }
+        })
+    }
+
+    private fun setColumns(n: Int) {
+        val rv = viewBinding.recyclerView
+        val lm = rv.layoutManager as GridLayoutManager
+        val first = lm.findFirstVisibleItemPosition()
+        androidx.transition.TransitionManager.beginDelayedTransition(
+            rv, androidx.transition.ChangeBounds().setDuration(220)
+        )
+        lm.spanCount = n
+        adapter.columns = n
+        if (first >= 0) lm.scrollToPosition(first)
+        rv.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        PreferenceManager.getDefaultSharedPreferences(this).edit().putInt("grid_columns", n).apply()
     }
 
     private fun goUp() {
@@ -759,6 +861,7 @@ class MainActivity : BaseActivity() {
                     R.id.folder_add_apps -> { openFolder(folder); pickApp(multi = true) }
                     R.id.folder_add_existing -> addExistingToFolder(folder)
                     R.id.folder_duplicate -> duplicateFolder(folder)
+                    R.id.folder_gms -> GmsManagerActivity.start(this, folder)
                     R.id.folder_delete_keep -> {
                         repo.deleteFolder(folder, allClones)
                         refresh()
@@ -870,6 +973,7 @@ class MainActivity : BaseActivity() {
         when (item.itemId) {
             R.id.main_all -> { currentFolder = null; showAll = true; render() }
             R.id.main_sort -> chooseSort()
+            R.id.main_size -> chooseSize()
             R.id.main_multi -> pickApp(multi = true)
             R.id.main_pin -> pinView(currentFolder, showAll || currentFolder == null)
             R.id.main_delete_all -> {

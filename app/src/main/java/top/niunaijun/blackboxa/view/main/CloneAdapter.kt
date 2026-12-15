@@ -20,6 +20,33 @@ class CloneAdapter(
     private val onFolderMore: (View, String) -> Unit
 ) : ListAdapter<HomeItem, RecyclerView.ViewHolder>(DIFF) {
 
+    /** Grid columns: more columns = smaller tiles (pinch to zoom, like a gallery). */
+    var columns = 2
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount)
+        }
+
+    private fun dp(v: View, d: Int) = (d * v.resources.displayMetrics.density).toInt()
+
+    /** Icon size, padding and which lines are shown, by tile size. */
+    private fun applySize(root: View, content: View, icon: View, name: android.widget.TextView,
+                          extra: List<View>) {
+        val iconDp = when (columns) { 1 -> 72; 2 -> 56; 3 -> 48; 4 -> 42; 5 -> 38; else -> 34 }
+        val padDp = when (columns) { 1, 2 -> 14; 3 -> 11; 4 -> 9; else -> 7 }
+        icon.layoutParams = icon.layoutParams.apply { width = dp(icon, iconDp); height = dp(icon, iconDp) }
+        val p = dp(content, padDp)
+        content.setPadding(p, p, p, p)
+        name.textSize = when (columns) { 1 -> 17f; 2 -> 15f; 3 -> 13f; 4 -> 12f; else -> 11f }
+        extra.forEach { it.visibility = if (columns >= 4) View.GONE else View.VISIBLE }
+        (root.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+            val m = dp(root, if (columns >= 4) 3 else 6)
+            it.setMargins(m, m, m, m)
+            root.layoutParams = it
+        }
+    }
+
     class CloneVH(val binding: ItemCloneBinding) : RecyclerView.ViewHolder(binding.root)
     class FolderVH(val binding: ItemFolderBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -44,6 +71,7 @@ class CloneAdapter(
         b.subtitle.text = ctx.resources.getQuantityString(R.plurals.clones_count, f.count, f.count)
         val slots = listOf(b.p1, b.p2, b.p3, b.p4)
         slots.forEachIndexed { i, view -> setPreview(view, f.previews.getOrNull(i)) }
+        applySize(b.root, b.content, b.previewBox, b.name, listOf(b.subtitle, b.more))
         b.card.setOnClickListener { onFolder(f.name) }
         b.more.setOnClickListener { onFolderMore(it, f.name) }
         b.card.setOnLongClickListener { onFolderMore(b.more, f.name); true }
@@ -86,6 +114,7 @@ class CloneAdapter(
             }
         }
 
+        applySize(b.root, b.content, b.icon, b.name, listOf(b.subtitle, b.gmsChip, b.more))
         b.card.setOnClickListener { onClone(item) }
         b.more.setOnClickListener { onCloneMore(it, item) }
         b.card.setOnLongClickListener { onCloneMore(b.more, item); true }
