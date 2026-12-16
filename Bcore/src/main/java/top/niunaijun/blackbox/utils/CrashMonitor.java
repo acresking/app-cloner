@@ -348,6 +348,9 @@ public class CrashMonitor {
     
     
     private static void writeCrashLog(CrashInfo crashInfo) {
+        // Nothing is written to the device automatically: a log file is only made when the user
+        // presses Diagnostics in the app.
+        if (true) return;
         try {
             Context context = BlackBoxCore.getContext();
             if (context == null) return;

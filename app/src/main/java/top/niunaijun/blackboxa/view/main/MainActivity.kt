@@ -393,7 +393,7 @@ class MainActivity : BaseActivity() {
             prefs.edit().putString("last_crash_seen", report.key).apply()
             Snackbar.make(viewBinding.root, R.string.crash_banner, Snackbar.LENGTH_INDEFINITE)
                 .setAnchorView(viewBinding.fab)
-                .setAction(R.string.crash_share) { DiagnosticsDialog.share(this@MainActivity, report.text) }
+                .setAction(R.string.crash_share) { DiagnosticsDialog.show(this@MainActivity) }
                 .show()
         }
     }

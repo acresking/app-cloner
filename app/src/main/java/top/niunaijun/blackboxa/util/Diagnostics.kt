@@ -4,10 +4,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
-import android.os.Process
 import java.io.File
-import java.io.PrintWriter
-import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -18,71 +15,26 @@ import top.niunaijun.blackboxa.app.App
  * crashes are ours to see). Android only lets an app read its own data, so nothing else is exposed,
  * and nothing is uploaded: the user chooses to share it.
  *
- * Three sources, because Android's in-memory log is often already gone after a crash:
- *  1. crash files written by [installCrashRecorder] at the moment a process crashes,
- *  2. Android's own record of why our processes ended (Android 11+), incl. native crashes and ANRs,
- *  3. the recent error lines from the log.
+ * Two sources: Android's own record of why our processes ended (Android 11+, incl. native
+ * crashes and ANRs), and the recent warnings/errors of the log. Nothing is written to the device
+ * except when the user presses Diagnostics.
  */
 object Diagnostics {
 
     class CrashReport(val key: String, val text: String)
 
-    private const val MAX_CRASH_FILES = 12
     private val stamp get() = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US)
 
-    private fun crashDir(context: Context) = File(context.filesDir, "crashes")
-
-    /** Saves every uncaught exception of this process to a file, then lets the crash go on as usual. */
-    fun installCrashRecorder(context: Context) {
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        if (previous is Recorder) return
-        Thread.setDefaultUncaughtExceptionHandler(Recorder(context.applicationContext ?: context, previous))
+    /**
+     * Older versions kept crash files on the device automatically. Nothing is stored anymore
+     * unless the user presses Diagnostics, so remove what earlier versions left behind.
+     */
+    fun purgeStoredLogs(context: Context) {
+        listOf("crashes", "crash_logs").forEach { File(context.filesDir, it).deleteRecursively() }
     }
-
-    private class Recorder(val context: Context, val previous: Thread.UncaughtExceptionHandler?) :
-        Thread.UncaughtExceptionHandler {
-        override fun uncaughtException(t: Thread, e: Throwable) {
-            try { save(context, t, e) } catch (_: Throwable) {}
-            previous?.uncaughtException(t, e) ?: run {
-                Process.killProcess(Process.myPid())
-                System.exit(10)
-            }
-        }
-    }
-
-    private fun save(context: Context, t: Thread, e: Throwable) {
-        val dir = crashDir(context).apply { mkdirs() }
-        val sw = StringWriter()
-        e.printStackTrace(PrintWriter(sw))
-        val clone = try {
-            val pkg = top.niunaijun.blackbox.app.BActivityThread.getAppPackageName()
-            val user = top.niunaijun.blackbox.app.BActivityThread.getUserId()
-            if (pkg.isNullOrEmpty()) "-" else "$pkg (clone user $user)"
-        } catch (_: Throwable) { "-" }
-        val text = buildString {
-            append("time: ").append(stamp.format(Date())).append('\n')
-            append("process: ").append(processName()).append('\n')
-            append("cloned app: ").append(clone).append('\n')
-            append("thread: ").append(t.name).append('\n')
-            append(sw.toString().lineSequence().take(70).joinToString("\n"))
-        }
-        File(dir, "crash_${System.currentTimeMillis()}.txt").writeText(text)
-        dir.listFiles()?.sortedByDescending { it.name }?.drop(MAX_CRASH_FILES)?.forEach { it.delete() }
-    }
-
-    private fun processName(): String = try {
-        File("/proc/self/cmdline").readText().trim { it <= ' ' || it == '\u0000' }
-    } catch (_: Throwable) { "?" }
-
-    private fun savedCrashes(context: Context): List<File> =
-        crashDir(context).listFiles()?.filter { it.name.startsWith("crash_") }
-            ?.sortedByDescending { it.name } ?: emptyList()
 
     /** The most recent crash (a cloned app or the engine), or null. */
     fun lastCrash(): CrashReport? {
-        savedCrashes(App.getContext()).firstOrNull()?.let { f ->
-            return try { CrashReport(f.name, f.readText()) } catch (_: Throwable) { null }
-        }
         return try {
             val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "threadtime", "-t", "4000"))
             val lines = process.inputStream.bufferedReader().readLines()
@@ -102,8 +54,8 @@ object Diagnostics {
         }
     }
 
-    private const val MAX_LINES = 250
-    private const val MAX_CHARS = 120_000
+    private const val MAX_LINES = 12000
+    private const val MAX_CHARS = 4_000_000
 
     fun collect(): String {
         val context = App.getContext()
@@ -116,41 +68,33 @@ object Diagnostics {
             .append(", ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
             .append(", app ").append(version).append('\n')
 
-        out.append("---- saved crashes (newest first) ----\n")
-        val crashes = savedCrashes(context).take(5)
-        if (crashes.isEmpty()) out.append("(none)\n")
-        crashes.forEach { f ->
-            try { out.append(f.readText()).append("\n--\n") } catch (_: Throwable) {}
-        }
-
-        val engineLogs = File(context.filesDir, "crash_logs").listFiles()
-            ?.sortedByDescending { it.lastModified() }?.take(3) ?: emptyList()
-        if (engineLogs.isNotEmpty()) {
-            out.append("---- engine crash logs ----\n")
-            engineLogs.forEach { f ->
-                try { out.append(f.readText().lineSequence().take(60).joinToString("\n")).append("\n--\n") } catch (_: Throwable) {}
-            }
-        }
-
         out.append("---- how processes ended (Android) ----\n")
         out.append(exitReasons(context))
 
-        out.append("---- recent errors ----\n")
+        out.append("---- log (this app and its clones) ----\n")
         try {
-            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "threadtime", "-t", "6000"))
+            // Warnings and errors only (the debug chatter would bury them), most recent last.
+            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "threadtime", "-t", "30000", "*:W"))
             val lines = process.inputStream.bufferedReader().readLines()
             process.destroy()
-            val interesting = lines.filter {
-                it.contains(" E ") || it.contains(" F ") || it.contains("FATAL") ||
-                    it.contains("Caused by") || it.contains(" has died") || it.contains("ANR in")
-            }
-            val tail = interesting.takeLast(MAX_LINES)
-            if (tail.isEmpty()) out.append("(no errors recorded yet)\n") else tail.forEach { out.append(it).append('\n') }
+            val tail = lines.takeLast(MAX_LINES)
+            if (tail.isEmpty()) out.append("(nothing recorded)\n") else tail.forEach { out.append(it).append('\n') }
         } catch (t: Throwable) {
             out.append("Could not read log: ").append(t.message).append('\n')
         }
         val text = out.toString()
-        return if (text.length > MAX_CHARS) text.take(MAX_CHARS) else text
+        return if (text.length > MAX_CHARS) text.takeLast(MAX_CHARS) else text
+    }
+
+    /**
+     * Writes the report to a file, only when the user asks for it (Diagnostics button). The file
+     * sits in the app's cache, and the previous one is removed, so nothing piles up on the device.
+     */
+    fun writeReportFile(context: Context): File {
+        val dir = File(context.cacheDir, "diagnostics").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val name = "AppCloner-log-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
+        return File(dir, name).apply { writeText(collect()) }
     }
 
     private fun exitReasons(context: Context): String {

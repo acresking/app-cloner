@@ -40,9 +40,9 @@ class App : Application() {
             mContext = base!!
 
             try {
-                top.niunaijun.blackboxa.util.Diagnostics.installCrashRecorder(base)
+                top.niunaijun.blackboxa.util.Diagnostics.purgeStoredLogs(base)
             } catch (e: Throwable) {
-                Log.e("App", "installCrashRecorder: ${e.message}")
+                Log.e("App", "purgeStoredLogs: ${e.message}")
             }
 
             try {

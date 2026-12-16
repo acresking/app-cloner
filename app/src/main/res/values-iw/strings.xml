@@ -150,4 +150,10 @@
         <item quantity="two">%d עמודות</item>
         <item quantity="other">%d עמודות</item>
     </plurals>
+    <string name="diag_file_ready">נוצר קובץ לוג: %1$s (%2$s).
+אפשר לשתף אותו או לשמור אותו במכשיר. הקובץ נוצר רק כשלוחצים על אבחון.</string>
+    <string name="diag_share_file">שתף קובץ</string>
+    <string name="diag_save_file">שמור במכשיר</string>
+    <string name="diag_saved">הקובץ נשמר</string>
+    <string name="diag_file_failed">לא הצלחתי ליצור את קובץ הלוג</string>
 </resources>

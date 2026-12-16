@@ -195,4 +195,10 @@
         <item quantity="one">1 column (largest)</item>
         <item quantity="other">%d columns</item>
     </plurals>
+    <string name="diag_file_ready">Log file created: %1$s (%2$s).
+Share it or save it on the device. The file is only made when you press Diagnostics.</string>
+    <string name="diag_share_file">Share file</string>
+    <string name="diag_save_file">Save to device</string>
+    <string name="diag_saved">File saved</string>
+    <string name="diag_file_failed">Could not create the log file</string>
 </resources>
