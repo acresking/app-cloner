@@ -218,7 +218,7 @@ class ListActivity : BaseActivity() {
         }
 
         viewModel.appsLiveData.observe(this) {
-            if (it != null) {
+            if (it != null) try {
                 this.appList = it.sortedWith(compareBy(
                         { app -> rank(letterOf(app.name)) },
                         { app -> letterOf(app.name) },
@@ -233,6 +233,12 @@ class ListActivity : BaseActivity() {
                 } else {
                     viewBinding.stateView.showEmpty()
                 }
+            } catch (t: Throwable) {
+                // Never leave the picker stuck on the spinner (or take the app down) over one bad entry.
+                android.util.Log.e("ListActivity", "showing app list failed", t)
+                shown = it
+                mAdapter.notifyDataSetChanged()
+                viewBinding.stateView.showContent()
             }
         }
     }
@@ -370,13 +376,6 @@ class ListActivity : BaseActivity() {
         return true
     }
 
-    override fun onStop() {
-        super.onStop()
-        viewModel.loadingLiveData.postValue(true)
-        viewModel.loadingLiveData.removeObservers(this)
-        viewModel.appsLiveData.postValue(null)
-        viewModel.appsLiveData.removeObservers(this)
-    }
 
     companion object {
         /** Start already in multi-select mode. */

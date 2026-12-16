@@ -138,6 +138,9 @@ class AppsRepository {
     ) {
         try {
             loadingLiveData.postValue(true)
+            // Nothing loaded yet (first start, or the preload was cut short): load it now
+            // instead of showing an empty list that never fills.
+            if (synchronized(mInstalledList) { mInstalledList.isEmpty() }) previewInstallList()
             synchronized(mInstalledList) {
                 val blackBoxCore = BlackBoxCore.get()
                 Log.d(TAG, mInstalledList.joinToString(","))
