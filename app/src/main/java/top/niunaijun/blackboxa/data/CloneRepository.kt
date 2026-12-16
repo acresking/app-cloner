@@ -103,6 +103,17 @@ class CloneRepository {
         folder: String?,
         cancelled: () -> Boolean,
         onProgress: (current: Int) -> Unit
+    ): CreateResult = createClones(source, count, withGms, folder, null, cancelled, onProgress)
+
+    /** [sharedOccupied]: virtual users already known to be taken (shared across a batch). */
+    private fun createClones(
+        source: String,
+        count: Int,
+        withGms: Boolean,
+        folder: String?,
+        sharedOccupied: HashSet<Int>?,
+        cancelled: () -> Boolean,
+        onProgress: (current: Int) -> Unit
     ): CreateResult {
         val core = BlackBoxCore.get()
         var created = 0
@@ -116,8 +127,7 @@ class CloneRepository {
         var knownPkg: String? = if (isPackageName) source else null
 
         // Work out which virtual users are taken once, instead of once per clone.
-        val occupied = HashSet<Int>()
-        for (u in safe(emptyList()) { core.users }) if (hasUserApps(u.id)) occupied.add(u.id)
+        val occupied = sharedOccupied ?: occupiedUsers()
 
         for (i in 1..count) {
             if (cancelled()) { wasCancelled = true; break }
@@ -197,10 +207,12 @@ class CloneRepository {
         var created = 0; var failed = 0; var gmsFailed = 0
         var lastError: String? = null; var lastGmsError: String? = null
         var wasCancelled = false
+        // Which virtual users are taken is worked out once for the whole batch, not once per app.
+        val occupied = occupiedUsers()
         for ((i, job) in jobs.withIndex()) {
             if (cancelled()) { wasCancelled = true; break }
             onProgress(i + 1, jobs.size)
-            val r = createClones(job.source, 1, job.withGms, job.folder, { false }) { }
+            val r = createClones(job.source, 1, job.withGms, job.folder, occupied, { false }) { }
             created += r.created; failed += r.failed; gmsFailed += r.gmsFailed
             r.lastError?.let { lastError = it }
             r.lastGmsError?.let { lastGmsError = it }
@@ -215,6 +227,12 @@ class CloneRepository {
         var n = 2
         while ("$stem $n" in used) n++
         return "$stem $n"
+    }
+
+    private fun occupiedUsers(): HashSet<Int> {
+        val occupied = HashSet<Int>()
+        for (u in safe(emptyList()) { BlackBoxCore.get().users }) if (hasUserApps(u.id)) occupied.add(u.id)
+        return occupied
     }
 
     private fun userApps(userId: Int) =

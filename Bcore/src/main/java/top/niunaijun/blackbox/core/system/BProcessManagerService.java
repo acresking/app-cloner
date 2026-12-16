@@ -113,7 +113,41 @@ public class BProcessManagerService implements ISystemService {
             }
             return i;
         }
-        return -1;
+        // Every slot is taken (many clones running at once): free the least important background
+        // clone process instead of failing the new one with "No processes available".
+        return reclaimSlotL(runningAppProcesses);
+    }
+
+    private int reclaimSlotL(List<ActivityManager.RunningAppProcessInfo> running) {
+        ActivityManager.RunningAppProcessInfo victim = null;
+        for (ActivityManager.RunningAppProcessInfo p : running) {
+            int bpid = parseBPid(p.processName);
+            if (bpid < 0) continue;
+            if (p.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE) continue;
+            if (victim == null || p.importance > victim.importance
+                    || (p.importance == victim.importance && p.lru > victim.lru)) {
+                victim = p;
+            }
+        }
+        if (victim == null) return -1;
+        int bpid = parseBPid(victim.processName);
+        Slog.w(TAG, "all process slots busy, stopping background " + victim.processName + " (bpid " + bpid + ")");
+        ProcessRecord record = findProcessByPid(victim.pid);
+        Process.killProcess(victim.pid);
+        // Wait for it to be gone: a new process can only use the slot once the old one has died.
+        ActivityManager manager = (ActivityManager) BlackBoxCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        for (int i = 0; i < 30; i++) {
+            boolean alive = false;
+            for (ActivityManager.RunningAppProcessInfo p : manager.getRunningAppProcesses()) {
+                if (p.pid == victim.pid) { alive = true; break; }
+            }
+            if (!alive) break;
+            try { Thread.sleep(50); } catch (InterruptedException ignored) { break; }
+        }
+        if (record != null) {
+            try { onProcessDie(record); } catch (Throwable t) { Slog.w(TAG, "cleanup after reclaim: " + t); }
+        }
+        return bpid;
     }
 
     public void restartAppProcess(String packageName, String processName, int userId) {
@@ -191,6 +225,9 @@ public class BProcessManagerService implements ISystemService {
 
     public void onProcessDie(ProcessRecord record) {
         synchronized (mProcessLock) {
+            // Already cleaned up (e.g. its slot was reclaimed and may now belong to a new process):
+            // doing it again would delete the new process's files.
+            if (!mPidsSelfLocked.contains(record)) return;
             record.kill();
             Map<String, ProcessRecord> process = mProcessMap.get(record.buid);
             if (process != null) {
