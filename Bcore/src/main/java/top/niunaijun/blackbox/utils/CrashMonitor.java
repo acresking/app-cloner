@@ -134,6 +134,13 @@ public class CrashMonitor {
     }
     
     
+    /** Android's own handler, saved before the engine installs any of its handlers. */
+    private static volatile Thread.UncaughtExceptionHandler sSystemHandler;
+
+    public static void captureSystemHandler() {
+        if (sSystemHandler == null) sSystemHandler = Thread.getDefaultUncaughtExceptionHandler();
+    }
+
     private static void installGlobalCrashHandlers() {
         try {
             
@@ -141,6 +148,14 @@ public class CrashMonitor {
                 @Override
                 public void uncaughtException(Thread thread, Throwable throwable) {
                     handleCrash("JavaException", thread, throwable);
+                    // The main thread cannot be "recovered": swallowing its crash leaves a frozen
+                    // app with no log that Android then kills as not responding. Let Android end it
+                    // the normal way (FATAL EXCEPTION in the log, clean restart next time).
+                    if (thread == android.os.Looper.getMainLooper().getThread() && sSystemHandler != null) {
+                        sSystemHandler.uncaughtException(thread, throwable);
+                    } else {
+                        android.util.Log.e(TAG, "Uncaught in background thread " + thread.getName() + " (process kept alive)", throwable);
+                    }
                 }
             });
             

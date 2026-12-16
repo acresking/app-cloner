@@ -85,7 +85,8 @@ public class BlackBoxCore extends ClientConfiguration {
     
     static {
         try {
-            
+            CrashMonitor.captureSystemHandler();
+
             SimpleCrashFix.installSimpleFix();
             Slog.d(TAG, "Simple crash fix installed at class loading time");
             

@@ -40,6 +40,12 @@ class App : Application() {
             mContext = base!!
 
             try {
+                top.niunaijun.blackboxa.util.Diagnostics.installCrashRecorder(base)
+            } catch (e: Throwable) {
+                Log.e("App", "installCrashRecorder: ${e.message}")
+            }
+
+            try {
                 AppManager.doAttachBaseContext(base)
             } catch (e: Exception) {
                 Log.e("App", "Error in doAttachBaseContext: ${e.message}")
