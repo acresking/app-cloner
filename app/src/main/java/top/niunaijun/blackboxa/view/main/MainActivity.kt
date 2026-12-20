@@ -285,20 +285,7 @@ class MainActivity : BaseActivity() {
 
     /** Fixed links to the app's own places (a clone's or folder's link is in its own menu). */
     private fun showAppLinks() {
-        val items = listOf(
-            getString(R.string.link_open) to Links.open(),
-            getString(R.string.link_settings) to Links.settings(),
-            getString(R.string.link_google) to Links.google(),
-            getString(R.string.link_all) to Links.all(),
-            getString(R.string.link_backup) to Links.backup()
-        )
-        MaterialDialog(this).rounded().show {
-            title(R.string.links_title)
-            listItems(items = items.map { "${it.first}\n${it.second}" }) { _, index, _ ->
-                Links.showDialog(this@MainActivity, items[index].first, items[index].second)
-            }
-            negativeButton(R.string.cancel)
-        }
+        Links.showList(this)
     }
 
     private fun chooseSize() {

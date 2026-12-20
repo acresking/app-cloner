@@ -59,21 +59,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             true
         }
         findPreference<Preference>("links")?.setOnPreferenceClickListener {
-            val act = requireActivity() as androidx.appcompat.app.AppCompatActivity
-            val items = listOf(
-                getString(R.string.link_open) to top.niunaijun.blackboxa.util.Links.open(),
-                getString(R.string.link_settings) to top.niunaijun.blackboxa.util.Links.settings(),
-                getString(R.string.link_google) to top.niunaijun.blackboxa.util.Links.google(),
-                getString(R.string.link_all) to top.niunaijun.blackboxa.util.Links.all(),
-                getString(R.string.link_backup) to top.niunaijun.blackboxa.util.Links.backup()
-            )
-            MaterialDialog(act).rounded().show {
-                title(R.string.links_title)
-                listItems(items = items.map { "${it.first}\n${it.second}" }) { _, index, _ ->
-                    top.niunaijun.blackboxa.util.Links.showDialog(act, items[index].first, items[index].second)
-                }
-                negativeButton(R.string.cancel)
-            }
+            top.niunaijun.blackboxa.util.Links.showList(requireActivity() as androidx.appcompat.app.AppCompatActivity)
             true
         }
         findPreference<Preference>("gms_manager")?.setOnPreferenceClickListener {

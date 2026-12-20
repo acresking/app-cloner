@@ -204,7 +204,11 @@ Share it or save it on the device. The file is only made when you press Diagnost
     <string name="link_qr">QR code</string>
     <string name="link_qr_hint">Scanning it with the camera opens this straight in the app</string>
     <string name="link_qr_failed">Could not create the QR code</string>
-    <string name="link_hint">Fixed link that opens straight in the app, with no internet, server or account. Works from automation apps, shortcuts, QR codes and NFC tags.</string>
+    <string name="link_direct">Internal link (automation and QR):</string>
+    <string name="link_enable">Enable direct opening</string>
+    <string name="link_enable_how">Tap "Add link" and tick appcloner.example.com so links open straight in the app</string>
+    <string name="link_not_enabled">⚠️ Direct opening is not on yet: tap "Enable direct opening".</string>
+    <string name="link_hint">Fixed link that opens straight in the app, with no server or account. Clickable in WhatsApp and messages.</string>
     <string name="link_copied">Link copied</string>
     <string name="link_clone_missing">This clone does not exist on this device</string>
     <string name="link_to_clone">Link to clone</string>

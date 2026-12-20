@@ -159,7 +159,11 @@
     <string name="link_qr">ברקוד</string>
     <string name="link_qr_hint">סריקה במצלמה פותחת את זה ישר באפליקציה</string>
     <string name="link_qr_failed">לא הצלחתי ליצור ברקוד</string>
-    <string name="link_hint">קישור קבוע שנפתח ישר באפליקציה, בלי אינטרנט, בלי שרת ובלי שום חשבון. עובד מאפליקציות אוטומציה, קיצורי דרך, ברקוד ותגי NFC.</string>
+    <string name="link_direct">קישור פנימי (לאוטומציה ולברקוד):</string>
+    <string name="link_enable">הפעל פתיחה ישירה</string>
+    <string name="link_enable_how">לחץ על "הוסף קישור" וסמן את appcloner.example.com, כדי שקישורים ייפתחו ישר באפליקציה</string>
+    <string name="link_not_enabled">⚠️ פתיחה ישירה עוד לא הופעלה: לחץ "הפעל פתיחה ישירה".</string>
+    <string name="link_hint">קישור קבוע שנפתח ישר באפליקציה, בלי שרת ובלי חשבון. לחיץ בוואטסאפ ובהודעות.</string>
     <string name="link_copied">הקישור הועתק</string>
     <string name="link_clone_missing">השכפול הזה לא קיים במכשיר</string>
     <string name="link_to_clone">קישור לשכפול</string>
