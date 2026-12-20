@@ -156,4 +156,45 @@
     <string name="diag_save_file">שמור במכשיר</string>
     <string name="diag_saved">הקובץ נשמר</string>
     <string name="diag_file_failed">לא הצלחתי ליצור את קובץ הלוג</string>
+    <string name="link_hint">קישור קבוע: פותח את זה ישירות מכל מקום שאפשר ללחוץ בו על קישור, מאפליקציות אוטומציה או מקיצורי דרך.</string>
+    <string name="link_copied">הקישור הועתק</string>
+    <string name="link_clone_missing">השכפול הזה לא קיים במכשיר</string>
+    <string name="link_to_clone">קישור לשכפול</string>
+    <string name="link_to_folder">קישור לתיקייה</string>
+    <string name="links_title">קישורים</string>
+    <string name="links_summary">קישורים קבועים לאפליקציה, להגדרות, לשירותי Google ולכל השכפולים</string>
+    <string name="link_open">פתיחת האפליקציה</string>
+    <string name="link_settings">הגדרות</string>
+    <string name="link_google">שירותי Google</string>
+    <string name="link_all">כל השכפולים</string>
+    <string name="link_backup">גיבוי והעברה</string>
+    <string name="backup_title">גיבוי והעברה למכשיר חדש</string>
+    <string name="backup_summary">ייצוא וייבוא של כל ההגדרות, התיקיות והשכפולים, או העברה בסריקת ברקוד</string>
+    <string name="backup_intro">שומר את ההגדרות, התיקיות וכל השכפולים (שמות, תיקיות ושירותי Google). במכשיר החדש ייווצרו אותם שכפולים לכל אפליקציה שמותקנת בו.</string>
+    <string name="backup_section_file">קובץ</string>
+    <string name="backup_section_qr">העברה בברקוד (בלי קובץ)</string>
+    <string name="backup_export">ייצא לקובץ</string>
+    <string name="backup_import">ייבא מקובץ</string>
+    <string name="backup_show_qr">הצג ברקוד (במכשיר הישן)</string>
+    <string name="backup_scan_qr">סרוק ברקוד (במכשיר החדש)</string>
+    <string name="backup_note">הנתונים שבתוך השכפולים (התחברויות, הודעות וכו׳) לא עוברים: במכשיר החדש השכפולים מתחילים נקיים. אפליקציות שלא מותקנות במכשיר החדש ידולגו ויופיעו ברשימה בסוף.</string>
+    <string name="backup_exported">נשמר גיבוי של %d שכפולים</string>
+    <string name="backup_failed">הפעולה נכשלה</string>
+    <string name="backup_bad_file">זה לא קובץ גיבוי תקין של האפליקציה</string>
+    <string name="backup_restore_title">שחזור</string>
+    <string name="backup_restore_msg">בגיבוי: %1$d שכפולים של %2$d אפליקציות ו-%3$d תיקיות.
+
+ההגדרות יוחלו והשכפולים ייווצרו מחדש (בנוסף לשכפולים שכבר יש במכשיר הזה).</string>
+    <string name="backup_restore_go">שחזר</string>
+    <string name="backup_restoring">משחזר %1$d מתוך %2$d: %3$s</string>
+    <string name="backup_restored">נוצרו %d שכפולים.</string>
+    <string name="backup_missing_apps">לא מותקנות במכשיר הזה (התקן אותן ושחזר שוב):</string>
+    <string name="backup_gms_problems">ב-%d שכפולים לא הותקנו שירותי Google. אפשר להפעיל אותם במסך שירותי Google.</string>
+    <string name="qr_scan_hint">כוון את המצלמה לברקוד שבמכשיר הישן</string>
+    <string name="qr_progress">נקלטו %1$d מתוך %2$d חלקים. המשך לכוון…</string>
+    <string name="qr_not_ours">זה לא ברקוד של האפליקציה</string>
+    <string name="qr_need_camera">צריך הרשאת מצלמה כדי לסרוק</string>
+    <string name="qr_single">סרוק את הברקוד במכשיר החדש</string>
+    <string name="qr_part">חלק %1$d מתוך %2$d (מתחלף לבד)</string>
+    <string name="qr_show_hint">במכשיר החדש: גיבוי והעברה ← סרוק ברקוד. אם יש כמה חלקים, פשוט המשך לכוון עד שכולם נקלטים.</string>
 </resources>

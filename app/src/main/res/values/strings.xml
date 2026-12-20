@@ -201,4 +201,45 @@ Share it or save it on the device. The file is only made when you press Diagnost
     <string name="diag_save_file">Save to device</string>
     <string name="diag_saved">File saved</string>
     <string name="diag_file_failed">Could not create the log file</string>
+    <string name="link_hint">Fixed link: opens this directly from anywhere a link can be tapped, from automation apps or shortcuts.</string>
+    <string name="link_copied">Link copied</string>
+    <string name="link_clone_missing">This clone does not exist on this device</string>
+    <string name="link_to_clone">Link to clone</string>
+    <string name="link_to_folder">Link to folder</string>
+    <string name="links_title">Links</string>
+    <string name="links_summary">Fixed links to the app, settings, Google services and all clones</string>
+    <string name="link_open">Open the app</string>
+    <string name="link_settings">Settings</string>
+    <string name="link_google">Google services</string>
+    <string name="link_all">All clones</string>
+    <string name="link_backup">Backup &amp; transfer</string>
+    <string name="backup_title">Backup &amp; move to a new phone</string>
+    <string name="backup_summary">Export / import all settings, folders and clones, or move them by scanning a QR code</string>
+    <string name="backup_intro">Saves the settings, folders and all clones (names, folders, Google services). The new phone recreates the same clones for every app installed there.</string>
+    <string name="backup_section_file">File</string>
+    <string name="backup_section_qr">QR code transfer (no file)</string>
+    <string name="backup_export">Export to file</string>
+    <string name="backup_import">Import from file</string>
+    <string name="backup_show_qr">Show QR code (old phone)</string>
+    <string name="backup_scan_qr">Scan QR code (new phone)</string>
+    <string name="backup_note">Data inside the clones (logins, messages, ...) does not move: clones start fresh on the new phone. Apps not installed there are skipped and listed at the end.</string>
+    <string name="backup_exported">Backup of %d clones saved</string>
+    <string name="backup_failed">That did not work</string>
+    <string name="backup_bad_file">This is not a valid backup of this app</string>
+    <string name="backup_restore_title">Restore</string>
+    <string name="backup_restore_msg">Backup has %1$d clones of %2$d apps and %3$d folders.
+
+Settings are applied and the clones are made again (in addition to the clones already on this phone).</string>
+    <string name="backup_restore_go">Restore</string>
+    <string name="backup_restoring">Restoring %1$d of %2$d: %3$s</string>
+    <string name="backup_restored">%d clones created.</string>
+    <string name="backup_missing_apps">Not installed on this phone (install them and restore again):</string>
+    <string name="backup_gms_problems">Google services were not installed in %d clones. You can turn them on in Google services.</string>
+    <string name="qr_scan_hint">Point the camera at the QR code on the old phone</string>
+    <string name="qr_progress">Got %1$d of %2$d parts. Keep pointing…</string>
+    <string name="qr_not_ours">This is not a QR code from this app</string>
+    <string name="qr_need_camera">Camera permission is needed to scan</string>
+    <string name="qr_single">Scan this code on the new phone</string>
+    <string name="qr_part">Part %1$d of %2$d (changes by itself)</string>
+    <string name="qr_show_hint">On the new phone: Backup &amp; move → Scan QR code. If there are several parts, keep pointing until all are read.</string>
 </resources>

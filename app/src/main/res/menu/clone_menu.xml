@@ -11,4 +11,5 @@
     <item android:id="@+id/clone_stop" android:title="@string/app_stop" />
     <item android:id="@+id/clone_clear" android:title="@string/app_clear" />
     <item android:id="@+id/clone_delete" android:title="@string/delete_clone" />
+    <item android:id="@+id/clone_link" android:title="@string/link_to_clone" />
 </menu>

@@ -53,6 +53,24 @@
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".view.main.LinkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="appcloner" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".view.backup.BackupActivity" />
+        <activity
+            android:name=".view.backup.QrScanActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.BlackBox" />
         <provider
             android:name="top.niunaijun.blackboxa.util.DiagFileProvider"
             android:authorities="${applicationId}.diagfiles"

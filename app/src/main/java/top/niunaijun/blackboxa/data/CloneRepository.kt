@@ -27,7 +27,9 @@ class CloneRepository {
         val gmsFailed: Int,
         val lastError: String?,
         val lastGmsError: String?,
-        val cancelled: Boolean
+        val cancelled: Boolean,
+        /** Virtual users of the clones made by this call, in order. */
+        val createdUserIds: List<Int> = emptyList()
     )
 
     private val prefs get() = AppManager.mRemarkSharedPreferences
@@ -122,6 +124,7 @@ class CloneRepository {
         var lastError: String? = null
         var lastGmsError: String? = null
         var wasCancelled = false
+        val createdIds = ArrayList<Int>()
 
         val isPackageName = !URLUtil.isValidUrl(source) && !source.startsWith("/")
         var knownPkg: String? = if (isPackageName) source else null
@@ -162,6 +165,7 @@ class CloneRepository {
                     continue
                 }
                 created++
+                createdIds.add(userId)
                 occupied.add(userId)
                 val pkg = res.packageName ?: knownPkg
                 if (pkg != null) {
@@ -189,7 +193,43 @@ class CloneRepository {
                 cleanupIfEmpty(userId)
             }
         }
-        return CreateResult(created, failed, gmsFailed, lastError, lastGmsError, wasCancelled)
+        return CreateResult(created, failed, gmsFailed, lastError, lastGmsError, wasCancelled, createdIds)
+    }
+
+    // ------------------------------------------------------------ backup / restore helpers
+
+    /** Name the user gave this clone, or null if it still has the automatic one. */
+    fun customName(clone: CloneInfo): String? =
+        prefs.getString(nameKey(clone.userId, clone.packageName), null)?.takeIf { it.isNotBlank() }
+
+    /** Whether the user wants Google services in this clone. */
+    fun wantsGoogle(clone: CloneInfo): Boolean =
+        clone.gmsInstalled == true || prefs.getBoolean(gmsWantKey(clone.userId, clone.packageName), false)
+
+    fun allFolders(): Set<String> = prefs.getStringSet(KEY_FOLDERS, emptySet()) ?: emptySet()
+
+    fun newOccupiedSet(): HashSet<Int> = occupiedUsers()
+
+    /**
+     * Makes one clone of [pkg] for a restore and gives it the saved name, folder and creation time.
+     * Returns the new clone's virtual user, or null if the app could not be cloned here.
+     */
+    fun restoreOne(
+        pkg: String, name: String?, folder: String?, gms: Boolean, createdAt: Long, occupied: HashSet<Int>
+    ): Pair<Int?, String?> {
+        val r = createClones(pkg, 1, gms, folder, occupied, { false }) { }
+        val userId = r.createdUserIds.firstOrNull() ?: return null to r.lastError
+        val e = prefs.edit()
+        if (!name.isNullOrBlank()) e.putString(nameKey(userId, pkg), name)
+        if (createdAt > 0) e.putLong(timeKey(userId, pkg), createdAt)
+        e.apply()
+        return userId to r.lastGmsError
+    }
+
+    fun restoreHistory(pkgs: List<String>) {
+        val merged = LinkedHashSet<String>()
+        merged.addAll(cloneHistory()); merged.addAll(pkgs)
+        prefs.edit().putString(HISTORY_KEY, merged.take(30).joinToString(",")).apply()
     }
 
     /** One app to clone in a batch: where it comes from, which folder it goes to, with Google or not. */

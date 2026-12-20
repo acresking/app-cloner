@@ -5,6 +5,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.list.listItemsSingleChoice
+import com.afollestad.materialdialogs.list.listItems
 import androidx.preference.PreferenceFragmentCompat
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackboxa.R
@@ -53,6 +54,28 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun initGms() {
+        findPreference<Preference>("backup")?.setOnPreferenceClickListener {
+            startActivity(android.content.Intent(requireContext(), top.niunaijun.blackboxa.view.backup.BackupActivity::class.java))
+            true
+        }
+        findPreference<Preference>("links")?.setOnPreferenceClickListener {
+            val act = requireActivity() as androidx.appcompat.app.AppCompatActivity
+            val items = listOf(
+                getString(R.string.link_open) to top.niunaijun.blackboxa.util.Links.open(),
+                getString(R.string.link_settings) to top.niunaijun.blackboxa.util.Links.settings(),
+                getString(R.string.link_google) to top.niunaijun.blackboxa.util.Links.google(),
+                getString(R.string.link_all) to top.niunaijun.blackboxa.util.Links.all(),
+                getString(R.string.link_backup) to top.niunaijun.blackboxa.util.Links.backup()
+            )
+            MaterialDialog(act).rounded().show {
+                title(R.string.links_title)
+                listItems(items = items.map { "${it.first}\n${it.second}" }) { _, index, _ ->
+                    top.niunaijun.blackboxa.util.Links.showDialog(act, items[index].first, items[index].second)
+                }
+                negativeButton(R.string.cancel)
+            }
+            true
+        }
         findPreference<Preference>("gms_manager")?.setOnPreferenceClickListener {
             GmsManagerActivity.start(requireContext())
             true

@@ -12,6 +12,8 @@
     <item android:id="@+id/main_all" android:title="@string/all_clones" app:showAsAction="never" />
     <item android:id="@+id/main_pin" android:title="@string/pin_current_view" app:showAsAction="never" />
     <item android:id="@+id/main_delete_all" android:title="@string/delete_all_clones" app:showAsAction="never" />
+    <item android:id="@+id/main_backup" android:title="@string/backup_title" app:showAsAction="never" />
+    <item android:id="@+id/main_links" android:title="@string/links_title" app:showAsAction="never" />
     <item android:id="@+id/main_gms" android:title="@string/google_services" app:showAsAction="never" />
     <item android:id="@+id/main_diag" android:title="@string/diagnostics" app:showAsAction="never" />
     <item android:id="@+id/fake_location" android:title="@string/fake_location" app:showAsAction="never" />

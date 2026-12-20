@@ -14,6 +14,18 @@
                 app:title="@string/default_gms_title" />
 
         <Preference
+                android:key="backup"
+                app:iconSpaceReserved="false"
+                app:summary="@string/backup_summary"
+                app:title="@string/backup_title" />
+
+        <Preference
+                android:key="links"
+                app:iconSpaceReserved="false"
+                app:summary="@string/links_summary"
+                app:title="@string/links_title" />
+
+        <Preference
                 android:key="gms_manager"
                 app:iconSpaceReserved="false"
                 app:summary="@string/jump_gms"

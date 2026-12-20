@@ -50,6 +50,7 @@ import top.niunaijun.blackboxa.databinding.ActivityMainBinding
 import top.niunaijun.blackboxa.util.Diagnostics
 import top.niunaijun.blackboxa.util.DiagnosticsDialog
 import top.niunaijun.blackboxa.util.ShortcutHelper
+import top.niunaijun.blackboxa.util.Links
 import top.niunaijun.blackboxa.util.rounded
 import top.niunaijun.blackboxa.util.inflate
 import top.niunaijun.blackboxa.util.toast
@@ -80,8 +81,8 @@ class MainActivity : BaseActivity() {
         private const val STORAGE_PERMISSION_REQUEST_CODE = 1001
         /** How many clones one batch may create. Run another batch for more. */
         private const val MAX_CLONES_AT_ONCE = 500
-        private const val EXTRA_FOLDER = "view_folder"
-        private const val EXTRA_ALL = "view_all"
+        const val EXTRA_FOLDER = "view_folder"
+        const val EXTRA_ALL = "view_all"
         private const val MIN_COLUMNS = 1
         private const val MAX_COLUMNS = 6
 
@@ -280,6 +281,24 @@ class MainActivity : BaseActivity() {
         "newest" -> list.sortedByDescending { f -> allClones.filter { it.folder == f }.maxOfOrNull { it.createdAt } ?: 0L }
         "app" -> list.sortedByDescending { f -> allClones.count { it.folder == f } }
         else -> list.sortedBy { it.lowercase() }
+    }
+
+    /** Fixed links to the app's own places (a clone's or folder's link is in its own menu). */
+    private fun showAppLinks() {
+        val items = listOf(
+            getString(R.string.link_open) to Links.open(),
+            getString(R.string.link_settings) to Links.settings(),
+            getString(R.string.link_google) to Links.google(),
+            getString(R.string.link_all) to Links.all(),
+            getString(R.string.link_backup) to Links.backup()
+        )
+        MaterialDialog(this).rounded().show {
+            title(R.string.links_title)
+            listItems(items = items.map { "${it.first}\n${it.second}" }) { _, index, _ ->
+                Links.showDialog(this@MainActivity, items[index].first, items[index].second)
+            }
+            negativeButton(R.string.cancel)
+        }
     }
 
     private fun chooseSize() {
@@ -703,6 +722,7 @@ class MainActivity : BaseActivity() {
                         if (!ok) toast(R.string.play_not_in_clone)
                     }
                     R.id.clone_shortcut -> createShortcut(clone)
+                    R.id.clone_link -> Links.showDialog(this, clone.displayName, Links.clone(clone))
                     R.id.clone_stop -> {
                         repo.stop(clone)
                         toast(getString(R.string.is_stop, clone.displayName))
@@ -862,6 +882,7 @@ class MainActivity : BaseActivity() {
                     R.id.folder_add_existing -> addExistingToFolder(folder)
                     R.id.folder_duplicate -> duplicateFolder(folder)
                     R.id.folder_gms -> GmsManagerActivity.start(this, folder)
+                    R.id.folder_link -> Links.showDialog(this, folder, Links.folder(folder))
                     R.id.folder_delete_keep -> {
                         repo.deleteFolder(folder, allClones)
                         refresh()
@@ -973,6 +994,8 @@ class MainActivity : BaseActivity() {
         when (item.itemId) {
             R.id.main_all -> { currentFolder = null; showAll = true; render() }
             R.id.main_sort -> chooseSort()
+            R.id.main_backup -> startActivity(Intent(this, top.niunaijun.blackboxa.view.backup.BackupActivity::class.java))
+            R.id.main_links -> showAppLinks()
             R.id.main_size -> chooseSize()
             R.id.main_multi -> pickApp(multi = true)
             R.id.main_pin -> pinView(currentFolder, showAll || currentFolder == null)
