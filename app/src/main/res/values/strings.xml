@@ -201,10 +201,10 @@ Share it or save it on the device. The file is only made when you press Diagnost
     <string name="diag_save_file">Save to device</string>
     <string name="diag_saved">File saved</string>
     <string name="diag_file_failed">Could not create the log file</string>
-    <string name="link_direct">Direct link (for automation apps):</string>
-    <string name="link_enable">Enable direct opening</string>
-    <string name="link_enable_how">Turn on the link acresking.github.io here ("Add link" / tick it) so links open straight in the app</string>
-    <string name="link_hint">Fixed link that opens straight in the app, with no browser or server. Clickable in WhatsApp, messages and anywhere.</string>
+    <string name="link_qr">QR code</string>
+    <string name="link_qr_hint">Scanning it with the camera opens this straight in the app</string>
+    <string name="link_qr_failed">Could not create the QR code</string>
+    <string name="link_hint">Fixed link that opens straight in the app, with no internet, server or account. Works from automation apps, shortcuts, QR codes and NFC tags.</string>
     <string name="link_copied">Link copied</string>
     <string name="link_clone_missing">This clone does not exist on this device</string>
     <string name="link_to_clone">Link to clone</string>
