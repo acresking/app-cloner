@@ -157,7 +157,9 @@
     <string name="diag_saved">הקובץ נשמר</string>
     <string name="diag_file_failed">לא הצלחתי ליצור את קובץ הלוג</string>
     <string name="link_direct">קישור ישיר (לאפליקציות אוטומציה):</string>
-    <string name="link_hint">קישור קבוע: פותח את זה ישירות מכל מקום שאפשר ללחוץ בו על קישור, מאפליקציות אוטומציה או מקיצורי דרך.</string>
+    <string name="link_enable">הפעל פתיחה ישירה</string>
+    <string name="link_enable_how">הפעל כאן את הקישור acresking.github.io ("הוסף קישור" / סמן אותו), כדי שקישורים ייפתחו ישר באפליקציה</string>
+    <string name="link_hint">קישור קבוע שנפתח ישר באפליקציה, בלי דפדפן ובלי שרת. לחיץ בוואטסאפ, בהודעות ובכל מקום.</string>
     <string name="link_copied">הקישור הועתק</string>
     <string name="link_clone_missing">השכפול הזה לא קיים במכשיר</string>
     <string name="link_to_clone">קישור לשכפול</string>
