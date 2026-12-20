@@ -13,6 +13,8 @@ import top.niunaijun.blackboxa.bean.CloneInfo
 /**
  * Links into the app, always in the same format:
  *
+ * Shared as https://acresking.github.io/app-cloner/go/#<path> (clickable everywhere), or directly:
+ *
  *   appcloner://open                                   open the app
  *   appcloner://settings                               settings
  *   appcloner://google                                 Google services screen
@@ -28,16 +30,31 @@ import top.niunaijun.blackboxa.bean.CloneInfo
 object Links {
     const val SCHEME = "appcloner"
 
-    fun open() = "$SCHEME://open"
-    fun settings() = "$SCHEME://settings"
-    fun google() = "$SCHEME://google"
-    fun all() = "$SCHEME://all"
-    fun backup() = "$SCHEME://backup"
-    fun folder(name: String) = "$SCHEME://folder/${Uri.encode(name)}"
+    /**
+     * Chat apps (WhatsApp, Telegram, SMS…) only make https links clickable, so shared links point at a
+     * tiny static page that hands the part after "#" to the app (appcloner://<path>). The part after
+     * "#" never leaves the phone: browsers do not send it to the server.
+     */
+    const val WEB_HOST = "acresking.github.io"
+    const val WEB_PATH = "/app-cloner/go"
+    const val WEB_BASE = "https://$WEB_HOST$WEB_PATH/#"
+
+    private fun link(path: String) = WEB_BASE + path
+
+    fun open() = link("open")
+    fun settings() = link("settings")
+    fun google() = link("google")
+    fun all() = link("all")
+    fun backup() = link("backup")
+    fun folder(name: String) = link("folder/${Uri.encode(name)}")
     fun clone(c: CloneInfo): String {
         val base = "clone/${Uri.encode(c.packageName)}/${c.userId}"
-        return if (c.folder != null) "$SCHEME://folder/${Uri.encode(c.folder)}/$base" else "$SCHEME://$base"
+        return link(if (c.folder != null) "folder/${Uri.encode(c.folder)}/$base" else base)
     }
+
+    /** The direct appcloner:// form of a link (works where custom schemes are clickable). */
+    fun direct(link: String): String =
+        if (link.startsWith(WEB_BASE)) "$SCHEME://" + link.removePrefix(WEB_BASE) else link
 
     sealed class Target {
         object Open : Target()
@@ -50,8 +67,14 @@ object Links {
     }
 
     fun parse(uri: Uri?): Target? {
-        if (uri == null || uri.scheme != SCHEME) return null
-        val parts = listOfNotNull(uri.host) + uri.pathSegments
+        if (uri == null) return null
+        val parts: List<String> = when {
+            uri.scheme == SCHEME -> listOfNotNull(uri.host) + uri.pathSegments
+            (uri.scheme == "https" || uri.scheme == "http") && uri.host == WEB_HOST &&
+                    (uri.path ?: "").startsWith(WEB_PATH) ->
+                (uri.encodedFragment ?: "").trim('/').split('/').filter { it.isNotEmpty() }.map { Uri.decode(it) }
+            else -> return null
+        }
         return when (parts.firstOrNull()) {
             "open", null -> Target.Open
             "settings" -> Target.Settings
@@ -79,7 +102,8 @@ object Links {
     fun showDialog(activity: AppCompatActivity, title: String, link: String) {
         MaterialDialog(activity).rounded().show {
             title(text = title)
-            message(text = activity.getString(R.string.link_hint) + "\n\n" + link)
+            message(text = activity.getString(R.string.link_hint) + "\n\n" + link +
+                    "\n\n" + activity.getString(R.string.link_direct) + "\n" + direct(link))
             positiveButton(R.string.copy) {
                 val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText(title, link))

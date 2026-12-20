@@ -201,6 +201,7 @@ Share it or save it on the device. The file is only made when you press Diagnost
     <string name="diag_save_file">Save to device</string>
     <string name="diag_saved">File saved</string>
     <string name="diag_file_failed">Could not create the log file</string>
+    <string name="link_direct">Direct link (for automation apps):</string>
     <string name="link_hint">Fixed link: opens this directly from anywhere a link can be tapped, from automation apps or shortcuts.</string>
     <string name="link_copied">Link copied</string>
     <string name="link_clone_missing">This clone does not exist on this device</string>

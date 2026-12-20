@@ -65,6 +65,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="appcloner" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="acresking.github.io" />
+                <data android:pathPrefix="/app-cloner/go" />
+            </intent-filter>
         </activity>
         <activity android:name=".view.backup.BackupActivity" />
         <activity

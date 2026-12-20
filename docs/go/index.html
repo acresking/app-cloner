@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>פתיחה ב-App Cloner</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: #f4f5fb; color: #1d1d29; display: flex; min-height: 100vh;
+         align-items: center; justify-content: center; }
+  @media (prefers-color-scheme: dark) { body { background: #121218; color: #ececf3; } .card { background: #1d1d27; } }
+  .card { background: #fff; border-radius: 20px; padding: 28px 24px; max-width: 380px; width: 88%;
+          box-shadow: 0 6px 24px rgba(0,0,0,.08); text-align: center; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 6px 0 18px; opacity: .75; font-size: 15px; line-height: 1.5; }
+  a.btn { display: block; background: #4f46e5; color: #fff; text-decoration: none; font-weight: 600;
+          font-size: 17px; padding: 15px; border-radius: 14px; }
+  code { display: block; margin-top: 18px; font-size: 12px; opacity: .6; direction: ltr; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="title">פותח את App Cloner…</h1>
+  <p id="sub">אם האפליקציה לא נפתחה מעצמה, לחץ על הכפתור.</p>
+  <a class="btn" id="open" href="#">פתח באפליקציה</a>
+  <code id="raw"></code>
+</div>
+<script>
+(function () {
+  // Everything after "#" stays in the browser: it is never sent to any server.
+  var path = (location.hash || "").replace(/^#\/?/, "") || "open";
+  if (!/^[A-Za-z0-9._~%\/\-]+$/.test(path)) path = "open";   // only link characters
+  var raw = "appcloner://" + path;
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  var target = isAndroid
+    ? "intent://" + path + "#Intent;scheme=appcloner;package=top.niunaijun.blackbox;end"
+    : raw;
+  document.getElementById("open").href = target;
+  document.getElementById("raw").textContent = raw;
+  if (!isAndroid) {
+    document.getElementById("title").textContent = "הקישור הזה נפתח בטלפון אנדרואיד";
+    document.getElementById("sub").textContent = "פתח אותו בטלפון שבו מותקנת האפליקציה.";
+    return;
+  }
+  location.replace(target);
+})();
+</script>
+</body>
+</html>
